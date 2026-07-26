@@ -1,0 +1,40 @@
+Organization of Contents
+Chapter 1, Introduction
+In this chapter, we give a history of the PDF format and put it into context. We
+look at the advantages PDF has over similar technologies, introduce specialized
+kinds of PDF files such as PDF/X and PDF/A, and take a brief tour of the elements
+which comprise a typical PDF document. We conclude by looking at how PDF is
+used in industry.
+Chapter 2, Building a Simple PDF
+We begin in earnest, building a simple PDF file from scratch in a text editor. We
+show how to process this into a fully valid PDF and open it in a PDF viewer. We
+explain each component of the file, taking our first look at various parts of the PDF
+syntax.
+Chapter 3, File Structure
+In this chapter, we describe the layout and content of a PDF file, and the syntax of
+the objects from which it is built. We describe how a PDF document is read from
+a flat file into a structured format and, conversely, written from that structured
+format to a flat file.
+Chapter 4, Document Structure
+In this chapter, we leave behind the bits and bytes of the PDF file, and consider the
+logical structure of its objects, describing how pages and their resources are ar-
+ranged into a document.
+Chapter 5, Graphics
+We describe how to create vector graphics and raster images in PDF, and how to
+deal with transparency, color spaces, and patterns. We illustrate with examples,
+showing the code and the result in a PDF viewer.
+Chapter 6, Text and Fonts
+In this chapter, we look at the PDF operators for building and showing text strings
+using different fonts and sizes, and how to build lines and paragraphs. We describe
+the different types of fonts and encodings in PDF documents, and how they are
+defined and used. We look at the process of text extraction from a PDF document.
+Chapter 7, Document Metadata and Navigation
+Here, we discuss topics not directly related to the visual appearance of the docu-
+ment, but to ancillary data: bookmarks, metadata, hyperlinks, annotations, and
+file attachments. For each, we describe how they are defined in PDF and give ex-
+amples.
+Chapter 8, Encrypted Documents
+We look at how encryption and document permissions work in PDF, and see how
+to inspect encryption information in Adobe Reader. We describe how programs
+which process PDF files read, write, and edit encrypted documents.
+viii | Preface

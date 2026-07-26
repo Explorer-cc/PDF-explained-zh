@@ -1,0 +1,12 @@
+CHAPTER 4
+Document Structure
+In this chapter, we leave behind the bits and bytes of the PDF file, and consider the
+logical structure. We consider the trailer dictionary, document catalog, and page tree.
+We enumerate the required entries in each object. We then look at two common struc-
+tures in PDF files: text strings and dates.
+Figure 4-1 shows the logical structure of a typical document.
+Figure 4-1. Typical document structure for a two page PDF document
+Trailer Dictionary
+This dictionary, residing in the file’s trailer rather than the main body of the file, is one
+of the first things to be processed when a program wants to read a PDF document. It
+39

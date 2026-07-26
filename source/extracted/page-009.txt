@@ -1,0 +1,28 @@
+Preface
+The Portable Document Format (PDF) is the world’s leading page description language,
+and the first format equally useful for print and online use.
+PDF documents are now almost ubiquitous in the printing industry, in document in-
+terchange, and in the online distribution of paginated content. They are, however,
+widely viewed as opaque and delicate and are poorly understood, even by those of a
+technical disposition.
+This is partly due to a perplexing lack of documentation; the file format reference is
+freely available, but is of a size and complexity which requires a time investment un-
+likely to be plausible for the majority of those working with PDF.
+This book aims to be an approachable introduction. It is suitable both for the
+technically-minded, and for those who just want to understand a little of the PDF for-
+mat to give context to their work with tools which produce or process PDF documents.
+Who Should Read This Book
+We’ve tried to write a book which serves as a general introduction, with some optional
+technical interludes, giving you the chance to type in example PDF files and see how
+they display.
+This book is suitable for:
+• Adobe Acrobat users who want to understand the reasons behind the facilities it
+provides, rather than just how to use them. For example: encryption options, trim
+and crop boxes, and page labels.
+• Power users who want to use command-line software to process PDF documents
+in batches by merging, splitting, and optimizing them.
+• Programmers writing code to read, edit, or create PDF files.
+• Industry professionals in search, electronic publishing, and printing who want to
+understand how to use PDF’s metadata and workflow features to build coherent
+systems.
+vii

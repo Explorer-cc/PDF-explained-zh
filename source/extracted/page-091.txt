@@ -1,0 +1,17 @@
+5. Set the character spacing to 3 points, and drawn the string again.
+6. Set the word spacing to 10 points, and drawn the string a third time.
+Figure 6-1. Character and word spacing
+Text transforms
+In this example, we show how text transforms combine with graphics transforms to
+make sure that text positioning operations (for example, moving to the next line) work
+properly, even when the whole text section is transformed. The result is Figure 6-2:
+0.96 0.25 -0.25 0.96 0 0 cm
+BT
+/F0 48 Tf
+48 TL
+1 0 0 1 270 240 Tm
+(Text and graphics) Tj T*
+(transforms combined) Tj T*
+(with newlines) Tj
+ET
+Printing Text | 77

@@ -1,0 +1,18 @@
+Example 7-1. An example document outline
+8 0 obj
+<< /Parent 10 0 R /Title (Part 1B) /Dest [ 7 0 R /Fit ] /Prev 9 0 R >>
+endobj
+9 0 obj
+<< /Parent 10 0 R /Title (Part 1A) /Dest [ 5 0 R /Fit ] /Next 8 0 R >>
+endobj
+10 0 obj
+<< /Parent 11 0 R /First 9 0 R /Dest [ 3 0 R /Fit ] /Title (Part 1) /Last 8 0 R >>
+endobj
+11 0 obj
+<< /First 10 0 R /Last 10 0 R  >>
+endobj
+12 0 obj
+<< /Outlines 11 0 R /Pages 1 0 R /Type /Catalog >>
+Adobe Reader displays the document and its outline as shown in Figure 7-1.
+Figure 7-1. Example PDF with bookmarks in Adobe Reader
+92 | Chapter 7: Document Metadata and Navigation

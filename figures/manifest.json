@@ -1,0 +1,326 @@
+[
+  {
+    "fig": "2-1",
+    "chapter": 2,
+    "page": 30,
+    "file": "figures/ch02/fig-2-1-object-graph-for-hello-world-pdf-with-object-numbe.png",
+    "width": 383,
+    "height": 559,
+    "caption_en": "Object graph for Hello, World! PDF, with object numbers in brackets from Example 2-1"
+  },
+  {
+    "fig": "2-2",
+    "chapter": 2,
+    "page": 33,
+    "file": "figures/ch02/fig-2-2-the-result-of-our-graphics-operations.png",
+    "width": 1275,
+    "height": 1651,
+    "caption_en": "The result of our graphics operators on the page"
+  },
+  {
+    "fig": "2-3",
+    "chapter": 2,
+    "page": 37,
+    "file": "figures/ch02/fig-2-3-hello-world-pdf-viewed-in-the-free-adobe-reader-on.png",
+    "width": 521,
+    "height": 671,
+    "caption_en": "Hello, World! PDF, viewed in the free Adobe Reader on Microsoft Windows"
+  },
+  {
+    "fig": "3-1",
+    "chapter": 3,
+    "page": 41,
+    "file": "figures/ch03/fig-3-1-the-graph-of-objects-in-our-example-file.png",
+    "width": 717,
+    "height": 430,
+    "caption_en": "The graph of objects in our example file"
+  },
+  {
+    "fig": "4-1",
+    "chapter": 4,
+    "page": 53,
+    "file": "figures/ch04/fig-4-1-typical-document-structure-for-a-two-page-pdf-docu.png",
+    "width": 819,
+    "height": 503,
+    "caption_en": "Typical document structure for a two page PDF document"
+  },
+  {
+    "fig": "4-2",
+    "chapter": 4,
+    "page": 57,
+    "file": "figures/ch04/fig-4-2-a-page-tree-for-seven-pages-the-exact-shape-of-the.png",
+    "width": 925,
+    "height": 404,
+    "caption_en": "A page tree for seven pages. The exact shape of the tree is left to the individual PDFapplication. The PDF code for this tree is shown in Example 4-2."
+  },
+  {
+    "fig": "4-3",
+    "chapter": 4,
+    "page": 62,
+    "file": "figures/ch04/fig-4-3-example-4-3-converted-to-a-valid-pdf-with-pdftk-an.png",
+    "width": 531,
+    "height": 682,
+    "caption_en": "Example 4-3 converted to a valid PDF with pdftk and displayed in Acrobat Reader"
+  },
+  {
+    "fig": "4-4",
+    "chapter": 4,
+    "page": 63,
+    "file": "figures/ch04/fig-4-4-object-graph-for-example-4-3.png",
+    "width": 960,
+    "height": 903,
+    "caption_en": "Object graph for Example 4-3"
+  },
+  {
+    "fig": "5-1",
+    "chapter": 5,
+    "page": 67,
+    "file": "figures/ch05/fig-5-1-defining-and-stroking-a-single-line.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "Defining and stroking a single line"
+  },
+  {
+    "fig": "5-2",
+    "chapter": 5,
+    "page": 69,
+    "file": "figures/ch05/fig-5-2-building-lines-with-differing-widths-end-caps-join.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "Building lines with differing widths, end caps, join styles, and dash patterns"
+  },
+  {
+    "fig": "5-3",
+    "chapter": 5,
+    "page": 71,
+    "file": "figures/ch05/fig-5-3-a-bzier-curve.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "A Bézier curve"
+  },
+  {
+    "fig": "5-4",
+    "chapter": 5,
+    "page": 72,
+    "file": "figures/ch05/fig-5-4-approximating-a-circular-arc-with-a-bzier-curve.png",
+    "width": 307,
+    "height": 254,
+    "caption_en": "Approximating a circular arc with a Bézier curve"
+  },
+  {
+    "fig": "5-5",
+    "chapter": 5,
+    "page": 73,
+    "file": "figures/ch05/fig-5-5-a-filled-shape.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "A filled shape"
+  },
+  {
+    "fig": "5-6",
+    "chapter": 5,
+    "page": 74,
+    "file": "figures/ch05/fig-5-6-non-zero-l-and-even-odd-r-winding-rules.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "Non-zero (L) and even-odd (R) winding rules"
+  },
+  {
+    "fig": "5-7",
+    "chapter": 5,
+    "page": 76,
+    "file": "figures/ch05/fig-5-7-the-devicegray-color-space.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "The DeviceGray color space"
+  },
+  {
+    "fig": "5-8",
+    "chapter": 5,
+    "page": 77,
+    "file": "figures/ch05/fig-5-8-using-q-and-q-operators-to-isolate-color-attribute.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "Using q and Q operators to isolate color attributes"
+  },
+  {
+    "fig": "5-9",
+    "chapter": 5,
+    "page": 78,
+    "file": "figures/ch05/fig-5-9-translation-scaling-and-rotation-with-the-cm-opera.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "Translation, scaling and rotation with the cm operator"
+  },
+  {
+    "fig": "5-10",
+    "chapter": 5,
+    "page": 79,
+    "file": "figures/ch05/fig-5-10-clipping-to-a-path-the-path-is-also-shown.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "Clipping to a path (the path is also shown)"
+  },
+  {
+    "fig": "5-11",
+    "chapter": 5,
+    "page": 81,
+    "file": "figures/ch05/fig-5-11-transparency-in-pdf.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "Transparency in PDF"
+  },
+  {
+    "fig": "5-12",
+    "chapter": 5,
+    "page": 82,
+    "file": "figures/ch05/fig-5-12-an-axial-shading-pattern.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "An axial shading pattern"
+  },
+  {
+    "fig": "5-13",
+    "chapter": 5,
+    "page": 83,
+    "file": "figures/ch05/fig-5-13-a-radial-shading-pattern.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "A radial shading pattern"
+  },
+  {
+    "fig": "5-14",
+    "chapter": 5,
+    "page": 85,
+    "file": "figures/ch05/fig-5-14-form-xobject-used-at-two-scales.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "Form XObject used at two scales"
+  },
+  {
+    "fig": "5-15",
+    "chapter": 5,
+    "page": 86,
+    "file": "figures/ch05/fig-5-15-image-xobject-used-at-two-scales.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "Image XObject used at two scales"
+  },
+  {
+    "fig": "6-1",
+    "chapter": 6,
+    "page": 91,
+    "file": "figures/ch06/fig-6-1-character-and-word-spacing.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "Character and word spacing"
+  },
+  {
+    "fig": "6-2",
+    "chapter": 6,
+    "page": 92,
+    "file": "figures/ch06/fig-6-2-text-transforms.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "Text transforms"
+  },
+  {
+    "fig": "6-3",
+    "chapter": 6,
+    "page": 93,
+    "file": "figures/ch06/fig-6-3-superscripting-and-subscripting-with-the-text-rise.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "Superscripting and subscripting with the text rise operator"
+  },
+  {
+    "fig": "6-4",
+    "chapter": 6,
+    "page": 94,
+    "file": "figures/ch06/fig-6-4-kerned-text.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "Kerned text"
+  },
+  {
+    "fig": "6-5",
+    "chapter": 6,
+    "page": 95,
+    "file": "figures/ch06/fig-6-5-the-simple-text-rendering-modes.png",
+    "width": 1651,
+    "height": 1275,
+    "caption_en": "The simple text rendering modes"
+  },
+  {
+    "fig": "7-1",
+    "chapter": 7,
+    "page": 106,
+    "file": "figures/ch07/fig-7-1-example-pdf-with-bookmarks-in-adobe-reader.png",
+    "width": 560,
+    "height": 499,
+    "caption_en": "Example PDF with bookmarks in Adobe Reader"
+  },
+  {
+    "fig": "7-2",
+    "chapter": 7,
+    "page": 109,
+    "file": "figures/ch07/fig-7-2-example-pdf-with-text-annotation-on-page-1-in-adob.png",
+    "width": 524,
+    "height": 497,
+    "caption_en": "Example PDF with text annotation on page 1 in Adobe Reader"
+  },
+  {
+    "fig": "7-3",
+    "chapter": 7,
+    "page": 110,
+    "file": "figures/ch07/fig-7-3-example-pdf-with-a-link-annotation-on-page-1-in-ad.png",
+    "width": 560,
+    "height": 499,
+    "caption_en": "Example PDF with a link annotation on page 1 in Adobe Reader"
+  },
+  {
+    "fig": "7-4",
+    "chapter": 7,
+    "page": 112,
+    "file": "figures/ch07/fig-7-4-example-pdf-with-attachment-on-page-three-in-adobe.png",
+    "width": 575,
+    "height": 365,
+    "caption_en": "Example PDF with attachment on page three in Adobe Reader"
+  },
+  {
+    "fig": "8-1",
+    "chapter": 8,
+    "page": 114,
+    "file": "figures/ch08/fig-8-1-security-properties-display-in-adobe-reader-for-en.png",
+    "width": 658,
+    "height": 659,
+    "caption_en": "Security properties display in Adobe Reader for encrypted.pdf"
+  },
+  {
+    "fig": "8-2",
+    "chapter": 8,
+    "page": 115,
+    "file": "figures/ch08/fig-8-2-security-properties-further-detail-display-in-adob.png",
+    "width": 425,
+    "height": 440,
+    "caption_en": "Security properties further detail display in Adobe Reader for encrypted.pdf"
+  },
+  {
+    "fig": "8-3",
+    "chapter": 8,
+    "page": 115,
+    "file": "figures/ch08/fig-8-3-entering-the-owner-password-in-a-program-capable-o.png",
+    "width": 651,
+    "height": 621,
+    "caption_en": "Entering the owner password in a program capable of PDF editing (here, Adobe Acrobat)"
+  },
+  {
+    "fig": "8-4",
+    "chapter": 8,
+    "page": 116,
+    "file": "figures/ch08/fig-8-4-opening-a-file-with-a-non-blank-user-password-in-a.png",
+    "width": 596,
+    "height": 618,
+    "caption_en": "Opening a file with a non-blank user password in Adobe Reader"
+  }
+]

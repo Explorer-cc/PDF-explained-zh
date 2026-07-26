@@ -1,0 +1,33 @@
+Chapter 9, Working with Pdftk
+In this chapter, we show how to use the popular pdftk program for the command-
+line processing of PDF files, looking at common usage scenarios. We describe what
+a program such as pdftk has to do internally to achieve certain tasks (for example,
+merging or splitting documents).
+Chapter 10, PDF Software and Documentation
+Here, we describe both Adobe and open-source software for viewing, converting,
+editing, and programming with PDF files. We give sources of further documenta-
+tion and other resources such as support and discussion forums.
+Acknowledgments
+I should like to thank my editor, Simon St.Laurent, who was enthusiastic about this
+project from the beginning.
+Conventions Used in This Book
+The following typographical conventions are used in this book:
+Italic
+Indicates new terms, URLs, email addresses, filenames, and file extensions.
+Constant width
+Used for program listings, as well as within paragraphs to refer to program elements
+such as variable or function names, databases, data types, environment variables,
+statements, and keywords.
+Constant width bold
+Shows commands or other text that should be typed literally by the user.
+Constant width italic
+Shows text that should be replaced with user-supplied values or by values deter-
+mined by context.
+This icon indicates a warning or caution.
+Obtaining Code Examples
+All the PDF code examples in this book are available for download in a zip archive from
+the O’Reilly website. The text of the book contains enough information to reconstruct
+these examples (with the exception of encrypted documents, which are not suitable for
+typing in manually).
+The examples include the PDF source for the figures in this book.
+Preface | ix

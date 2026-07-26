@@ -1,0 +1,169 @@
+% 第 8 章 加密文档 (Encrypted Documents) — 逐字翻译自原书 p.99–105
+\chapter{加密文档}
+\label{ch:encrypted-documents}
+
+PDF 文档可以使用多种工业标准方案加密，这些方案自 PDF 1.1 版起在复杂度和安全性上不断提升。此外，PDF 标准还提供了一种通用机制，用于封装第三方的加密与安全策略。
+
+加密适用于文件中的流和字符串（有少数例外），但不加密数字或其他 PDF 数据类型，也不把文件作为一个整体加密。因此，文档的对象结构对应用程序仍然可见，无需解密即可获知，而文档的实质内容则受到保护。
+
+较现代的 PDF 加密方法允许文件的 XMP 元数据流（见第~\ref{ch:metadata-navigation}~章「XML 元数据」一节）保持未加密，从而可被那些不知道如何打开加密 PDF 文件的程序、或在口令未知时提取和读取。
+
+\section{引言}
+由于加密文档的复杂性，我们无法像其他章节那样手工构建一个示例，但可以用 pdftk 把我们标准的 \texttt{hello.pdf} 文件处理成一个加密文件 \texttt{encrypted.pdf}：
+\begin{lstlisting}
+pdftk hello.pdf output encrypted.pdf encrypt_40bit owner_pw fred
+\end{lstlisting}
+这用 40 位 RC4 方法创建输出文件 \texttt{encrypted.pdf}，所有者口令（owner password）为「fred」。所有者口令是文件的主口令，拥有它的人可以对文件做任何事，包括重新加密或更改安全设置。用户口令（user password）则允许用户执行文件加密时由所有者定义的某些操作（查看文档、打印文档等）。
+
+在我们的示例中，我们使用空白的用户口令，这非常常见。这意味着该文件在 PDF 阅读器中会直接打开，无需输入任何口令。我们禁止用户做查看文件以外的任何事（权限与不同加密类型的 pdftk 语法细节见第~\ref{ch:working-with-pdftk}~章「加密与解密」一节）。
+
+当该文件在 Adobe Reader 中打开时，唯一明显的变化是窗口标题栏上附加了「(SECURED)」。通过打开「文件 (File)...属性 (Properties)」窗口并选择「安全 (Security)」标签页，可以查看安全属性——见图~\ref{fig:8-1}。点击「显示详细信息 (Show Details)...」按钮会弹出一个更偏技术的显示窗口，见图~\ref{fig:8-2}。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\linewidth]{figures/ch08/fig-8-1-security-properties-display-in-adobe-reader-for-en.png}
+\caption{encrypted.pdf 在 Adobe Reader 中的安全属性显示}
+\label{fig:8-1}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.42\linewidth]{figures/ch08/fig-8-2-security-properties-further-detail-display-in-adob.png}
+\caption{encrypted.pdf 在 Adobe Reader 中的安全属性进一步详情显示}
+\label{fig:8-2}
+\end{figure}
+
+如果使用一个能够编辑 PDF 文件的程序（例如 Adobe Acrobat），用户在尝试任何权限所不允许的编辑操作时，会被提示输入所有者口令，如图~\ref{fig:8-3} 所示。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\linewidth]{figures/ch08/fig-8-3-entering-the-owner-password-in-a-program-capable-o.png}
+\caption{在能够编辑 PDF 的程序中（此处为 Adobe Acrobat）输入所有者口令}
+\label{fig:8-3}
+\end{figure}
+
+如果文档有一个非空的用户口令，打开文件时也会出现一个类似的对话框，如图~\ref{fig:8-4} 所示。若口令未知，文件便无法打开，连查看也不行。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.48\linewidth]{figures/ch08/fig-8-4-opening-a-file-with-a-non-blank-user-password-in-a.png}
+\caption{在 Adobe Reader 中以非空用户口令打开文件}
+\label{fig:8-4}
+\end{figure}
+
+示例~8-1 给出了我们这个新文件的内容。看看你能否找出它与示例~2-2 中标准 \texttt{hello.pdf} 文件的不同之处。
+
+\begin{lstlisting}[language=pdfsyntax,caption={一个加密文件（示例~8-1）}]
+%PDF-1.1
+%aRPC
+1 0 obj
+<< /Kids [2 0 R] /Type /Pages /Count 1 >>
+endobj
+3 0 obj
+<< /Length 72 >>
+stream
+(72 bytes of encrypted data)
+endstream
+endobj
+2 0 obj
+<<
+  /Rotate 0
+  /Parent 1 0 R
+  /Resources
+  <<
+    /Font
+      <<
+        /F0
+          <<
+            /BaseFont /Times-Italic
+            /Subtype /Type1
+            /Type /Font
+          >>
+      >>
+  >>
+  /MediaBox [0.000000 0.000000 595.275590551 841.88976378]
+  /Type /Page
+  /Contents [3 0 R]
+>>
+endobj
+4 0 obj
+<< /Pages 1 0 R /Type /Catalog >>
+endobj
+5 0 obj <|加密字典|>
+<<
+  /R 2
+  /P -64
+  /O (...encrypted owner password...)
+  /Filter /Standard
+  /V 1
+  /U (...encrypted user password...)
+>>
+endobj xref
+0 6
+0000000000 65535 f
+0000000015 00000 n
+0000000199 00000 n
+0000000074 00000 n
+0000000427 00000 n
+0000000478 00000 n
+trailer
+<<
+  /Encrypt 5 0 R <|对对象 5 中加密字典的引用|>
+  /Root 4 0 R
+  /Size 6
+  /ID [<a7d625071f5b223d97922e9e6c3fff23><e546c20487a77c4156083bf56f69bb4d>]
+>>
+startxref
+617
+%%EOF
+\end{lstlisting}
+\noindent 其中 \texttt{/O} 和 \texttt{/U} 条目含有加密后的二进制数据，此处以省略形式表示（原书中显示为不可读的字节序列）。
+
+\section{加密字典}
+再看示例~8-1。其中包含了一个加密字典（对象 5），并由文件尾字典中的 \texttt{/Encrypt} 条目引用。在本例中，该加密字典包含：
+\begin{itemize}
+  \item \texttt{/R} 和 \texttt{/V} 条目，二者共同定义要使用哪些加密算法。
+  \item \texttt{/P} 条目，它是一个位域，指示附加于用户口令使用的权限（查看、打印等）。
+  \item \texttt{/O} 和 \texttt{/U} 条目，分别用于验证所有者口令和用户口令。
+  \item \texttt{/Filter} 条目，对于 Adobe 安全方法而言为 \texttt{/Standard}。
+\end{itemize}
+
+提供的标准加密方法有：
+\begin{itemize}
+  \item 40 位 RC4（PDF 1.1）
+  \item 128 位 RC4（PDF 1.4）
+  \item 128 位 AES 加密（PDF 1.5）
+  \item 256 位 AES 加密（PDF 1.7 ExtensionLevel 3）
+\end{itemize}
+
+40 位 RC4（最先引入的方法）的权限位域允许一个 \texttt{/P} 条目组合打印、修改文档、提取文本与图形、以及注释。128 位 RC4 及之后的方法允许更多权限选项。
+
+权限由 ISO 标准以文字描述，因此不能依赖不同 PDF 处理程序实现它们时的一致性。
+
+\section{读取加密文档}
+任何加密文件都可以照常读取，并解析为对象图，而不考虑其加密。然后，我们可以通过检查文件尾字典中是否存在 \texttt{/Encrypt} 条目来探查它是否加密。接着，我们尝试用空白用户口令解密该文件：
+\begin{enumerate}
+  \item 读取加密字典的内容，确定加密类型。
+  \item 认证用户口令（用一个单向算法处理它，并与加密字典中的 \texttt{/U} 条目比较）。
+  \item 用另一个算法计算出一个加密密钥。
+  \item 用此密钥解密文件中的每个流和字符串。这可以一次性全部完成，或者（更高效地）只在某个对象真正需要时才完成。
+  \item 读取权限，并在对该文件进行的任何后续操作中予以执行。
+\end{enumerate}
+每一步实际使用的算法取决于所用的加密类型。如果用户口令非空，则使用用户输入的口令进行同样的过程。
+
+若使用所有者口令解密，过程类似，只是无需应用权限。如果文件是用用户口令打开的，随后又输入了所有者口令，权限可以被放宽。
+
+\section{写入加密文档}
+要把一个已解析的 PDF 以加密形式写入文件：
+\begin{enumerate}
+  \item 基于结合所有者和用户口令的单向算法计算 \texttt{/U} 和 \texttt{/O} 条目。
+  \item 构建加密字典中的其余条目（包括权限），并把加密字典加入文件尾字典。
+  \item 用一个由加密字典计算出的密钥加密文件中的每个字符串和流。
+  \item 照常把 PDF 对象图展平为文件。
+\end{enumerate}
+同样，每个阶段实际涉及的算法随所用加密方法而异。
+
+\section{编辑加密文档}
+如果文件的权限允许仅凭用户口令进行编辑，我们就必须能够写出修改后的文件，且仍以相同的所有者和用户口令加密。然而，上面给出的算法要求知道所有者口令才能再次加密文件以供写入。
+
+为解决这一问题，读取文件时所得到的加密参数会被保留，即便文件一旦解密后加密字典本身必须被移除。因此，加密字典（包括 \texttt{/O} 和 \texttt{/U} 条目）可以被重建。

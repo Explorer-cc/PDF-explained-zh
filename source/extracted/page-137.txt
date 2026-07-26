@@ -1,0 +1,6 @@
+About the Author
+John Whitington is the author of one of the few complete PDF implementations,
+CamlPDF, which implements the PDF file format from the bit level up. After graduating
+from the University of Cambridge, he founded Coherent Graphics Ltd, developers of
+command line PDF tools for Windows, Mac OS X, and Unix, and the Proview PDF
+Editor for Mac OS X.

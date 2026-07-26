@@ -1,0 +1,36 @@
+Using Code Examples
+This book is here to help you get your job done. In general, you may use the code in
+this book in your programs and documentation. You do not need to contact us for
+permission unless you’re reproducing a significant portion of the code. For example,
+writing a program that uses several chunks of code from this book does not require
+permission. Selling or distributing a CD-ROM of examples from O’Reilly books does
+require permission. Answering a question by citing this book and quoting example
+code does not require permission. Incorporating a significant amount of example code
+from this book into your product’s documentation does require permission.
+We appreciate, but do not require, attribution. An attribution usually includes the title,
+author, publisher, and ISBN. For example: “PDF Explained by John Whitington (O’Re-
+illy). Copyright 2012 John Whitington, 978-1-449-31002-8.”
+If you feel your use of code examples falls outside fair use or the permission given above,
+feel free to contact us at permissions@oreilly.com.
+Safari® Books Online
+Safari Books Online is an on-demand digital library that lets you easily
+search over 7,500 technology and creative reference books and videos to
+find the answers you need quickly.
+With a subscription, you can read any page and watch any video from our library online.
+Read books on your cell phone and mobile devices. Access new titles before they are
+available for print, and get exclusive access to manuscripts in development and post
+feedback for the authors. Copy and paste code samples, organize your favorites, down-
+load chapters, bookmark key sections, create notes, print out pages, and benefit from
+tons of other time-saving features.
+O’Reilly Media has uploaded this book to the Safari Books Online service. To have full
+digital access to this book and others on similar topics from O’Reilly and other pub-
+lishers, sign up for free at http://my.safaribooksonline.com.
+How to Contact Us
+Please address comments and questions concerning this book to the publisher:
+O’Reilly Media, Inc.
+1005 Gravenstein Highway North
+Sebastopol, CA 95472
+800-998-9938 (in the United States or Canada)
+707-829-0515 (international or local)
+707-829-0104 (fax)
+x | Preface

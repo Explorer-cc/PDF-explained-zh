@@ -1,0 +1,362 @@
+% 第 4 章 文档结构 (Document Structure) — 逐字翻译自原书 p.39–50
+\chapter{文档结构}
+\label{ch:document-structure}
+
+在本章中，我们暂且放下 PDF 文件的那些比特与字节，转而考察其逻辑结构。我们考察文件尾字典、文档目录和页树，逐一列举每个对象中必需的条目。随后，我们考察 PDF 文件中两种常见的结构：文本字符串和日期。
+
+图~\ref{fig:4-1} 给出了一份典型文档的逻辑结构。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.8\linewidth]{figures/ch04/fig-4-1-typical-document-structure-for-a-two-page-pdf-docu.png}
+\caption{一个两页 PDF 文档的典型文档结构}
+\label{fig:4-1}
+\end{figure}
+
+\section{文件尾字典}
+这个字典位于文件的文件尾而非文件主体中，是程序想要读取一份 PDF 文档时最先要处理的对象之一。它包含若干条目，使得交叉引用表——从而文件的对象——得以被读取。其重要条目总结在表~\ref{tab:trailer} 中。
+
+\begin{longtable}{@{}p{0.14\linewidth}p{0.22\linewidth}p{0.56\linewidth}@{}}
+\caption{文件尾字典中的条目（*表示必需条目）}\label{tab:trailer}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endfirsthead
+\caption[]{文件尾字典中的条目（续）}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{/Size*} & 整数 & 文件交叉引用表中的条目总数（通常等于文件中对象数加一）。 \\
+\texttt{/Root*} & 对字典的间接引用 & 文档目录。 \\
+\texttt{/Info} & 对字典的间接引用 & 文档的文档信息字典。 \\
+\texttt{/ID} & 由两个字符串组成的数组 & 在工作流中唯一标识该文件。第一个字符串在文件首次创建时确定，第二个在系统修改文件时被工作流系统改动。 \\
+\end{longtable}
+
+下面是一个文件尾字典的例子：
+\begin{lstlisting}[language=pdfsyntax]
+<<
+   /Size 421
+   /Root 377 0 R
+   /Info 375 0 R
+   /ID [<75ff22189ceac848dfa2afec93deee03> <057928614d9711db835e000d937095a2>]
+>>
+\end{lstlisting}
+
+文件尾字典一经处理，我们便可以继续读取文档信息字典和文档目录。
+
+\section{文档信息字典}
+文档信息字典包含文件的创建日期和修改日期，以及一些简单的元数据（不要与第~\ref{ch:metadata-navigation}~章「XML 元数据」一节讨论的更全面的 XMP 元数据相混淆）。
+
+文档信息字典的条目描述于表~\ref{tab:docinfo}。一个典型的文档信息字典见示例~4-1。
+
+\begin{longtable}{@{}p{0.16\linewidth}p{0.16\linewidth}p{0.60\linewidth}@{}}
+\caption{文档信息字典中的条目。类型「文本字符串」和「日期字符串」在本章后文解释。}\label{tab:docinfo}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endfirsthead
+\caption[]{文档信息字典中的条目（续）}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{/Title} & 文本字符串 & 文档的标题。注意，这与首页上显示的任何标题无关。 \\
+\texttt{/Subject} & 文本字符串 & 文档的主题。同样，这只是元数据，对内容没有特定规则。 \\
+\texttt{/Keywords} & 文本字符串 & 与本文档相关联的关键字。对其如何组织未作建议。 \\
+\texttt{/Author} & 文本字符串 & 文档作者的名字。 \\
+\texttt{/CreationDate} & 日期字符串 & 文档创建的日期。 \\
+\texttt{/ModDate} & 日期字符串 & 文档上次修改的日期。 \\
+\texttt{/Creator} & 文本字符串 & 最初创建本文档的程序名（如果它始于另一种格式，例如「Microsoft Word」）。 \\
+\texttt{/Producer} & 文本字符串 & 把本文件转换为 PDF 的程序名（如果它始于另一种格式，例如某种文字处理软件的格式）。 \\
+\end{longtable}
+
+\begin{lstlisting}[language=pdfsyntax,caption={典型的文档信息字典（示例~4-1）}]
+<<
+   /ModDate (D:20060926213913+02'00')
+   /CreationDate (D:20060926213913+02'00')
+   /Title (catalogueproduit-UK.qxd)
+   /Creator (QuarkXPress: pictwpstops filter 1.0)
+   /Producer (Acrobat Distiller 6.0 for Macintosh)
+   /Author (James Smith)
+>>
+\end{lstlisting}
+
+日期字符串的格式（用于 \texttt{/CreationDate} 和 \texttt{/ModDate}）在第~\pageref{sec:dates}~页的「日期」一节讨论。文本字符串的格式（描述如何在字符串类型中使用不同编码）在第~\pageref{sec:text-strings}~页的「文本字符串」一节描述。
+
+\section{文档目录}
+文档目录是主对象图的根对象，通过间接引用可由它到达所有其他对象。在表~\ref{tab:catalog} 中，我们列出文档目录字典中必需的条目，以及众多可选条目中的一部分，借此简要介绍一些本书其他地方不会涉及的 PDF 话题。
+
+\begin{longtable}{@{}p{0.16\linewidth}p{0.20\linewidth}p{0.56\linewidth}@{}}
+\caption{文档目录（*表示必需条目）}\label{tab:catalog}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endfirsthead
+\caption[]{文档目录（续）}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{/Type*} & 名称 & 必须为 \texttt{/Catalog}。 \\
+\texttt{/Pages*} & 对字典的间接引用 & 页树的根节点。页树在下文「页面与页树」一节讨论。 \\
+\texttt{/PageLabels} & 数字树 & 一个给出本文档页面标签的数字树。该机制允许文档中的页面具有比简单的 1、2、3……更复杂的编号。例如，一本书的前言可能编号为 i、ii、iii……，而正文又从 1、2、3……开始。这些页面标签显示在 PDF 阅读器中——它们与打印输出无关。 \\
+\texttt{/Names} & 字典 & 名称字典。它包含各种名称树，把名称映射到实体，从而避免使用对象号来直接引用它们。 \\
+\texttt{/Dests} & 字典 & 一个把名称映射到目标的字典。目标是对 PDF 文档中某个位置的描述，超链接会把用户送往该处。 \\
+\texttt{/ViewerPreferences} & 字典 & 一个阅读器首选项字典，允许用标志指定当文档在屏幕上查看时 PDF 阅读器的行为，例如打开的页面、初始查看比例等等。 \\
+\texttt{/PageLayout} & 名称 & 指定 PDF 阅读器要使用的页面布局。取值为 \texttt{/SinglePage}、\texttt{/OneColumn}、\texttt{/TwoColumnLeft}、\texttt{/TwoColumnRight}、\texttt{/TwoPageLeft}、\texttt{/TwoPageRight}。（默认：\texttt{/SinglePage}。）详见 ISO 32000-1:2008 的表~28。 \\
+\texttt{/PageMode} & 名称 & 指定 PDF 阅读器要使用的页面模式。取值为 \texttt{/UseNone}、\texttt{/UseOutlines}、\texttt{/UseThumbs}、\texttt{/FullScreen}、\texttt{/UseOC}、\texttt{/UseAttachments}。（默认：\texttt{/UseNone}。）详见 ISO 32000-1:2008 的表~28。 \\
+\texttt{/Outlines} & 对字典的间接引用 & 大纲字典是文档大纲（通常称为书签）的根。 \\
+\texttt{/Metadata} & 对流的间接引用 & 文档的 XMP 元数据——见第~\ref{ch:metadata-navigation}~章「XML 元数据」一节。 \\
+\end{longtable}
+
+\section{页面与页树}
+PDF 文档中的页面字典把绘制图形与文本内容的指令（我们在第~\ref{ch:graphics}~章和第~\ref{ch:text-and-fonts}~章讨论）与这些指令所使用的资源（字体、图像和其他外部数据）结合在一起。它还包含页面尺寸，以及若干定义裁剪等的其他框。
+
+页面字典中的条目总结在表~\ref{tab:page} 中。
+
+\begin{longtable}{@{}p{0.14\linewidth}p{0.22\linewidth}p{0.56\linewidth}@{}}
+\caption{页面字典中的条目（*表示必需条目）}\label{tab:page}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endfirsthead
+\caption[]{页面字典中的条目（续）}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{/Type*} & 名称 & 必须为 \texttt{/Page}。 \\
+\texttt{/Parent*} & 对字典的间接引用 & 该节点在页树中的父节点。 \\
+\texttt{/Resources} & 字典 & 页面的资源（字体、图像等）。若完全省略该条目，资源从页树中的父节点继承。若确实没有资源，请包含此条目但使用空字典。 \\
+\texttt{/Contents} & 对流的间接引用，或由此类引用组成的数组 & 页面的图形内容，分一段或多段。若缺少此条目，页面为空。 \\
+\texttt{/Rotate} & 整数 & 页面的查看旋转角度（以度为单位，自正北顺时针）。值必须是 90 的倍数。默认值：0。这同时适用于查看和打印。若缺少此条目，其值从页树中的父节点继承。 \\
+\texttt{/MediaBox*} & 矩形 & 页面的介质框（即介质尺寸，也就是纸张）。对大多数目的而言即页面尺寸。若缺少此条目，从页树中的父节点继承。 \\
+\texttt{/CropBox} & 矩形 & 页面的裁剪框。它定义了显示或打印页面时默认可见的区域。若缺失，其值定义为与介质框相同。 \\
+\end{longtable}
+
+介质框和其他框所用的矩形数据结构是一个由四个数字组成的数组。它们定义了矩形的两个对角顶点——数组的前两个元素是某个顶点的 \texttt{x}、\texttt{y} 坐标，后两个元素是另一个顶点的坐标。通常给出左下角和右上角。因此，例如：
+\begin{lstlisting}[language=pdfsyntax]
+/MediaBox [0 0 500 800]
+/CropBox [100 100 400 700]
+\end{lstlisting}
+定义了一个 500 × 800 点的页面，其裁剪框在页面四边各裁去 100 点。
+
+各页面是用页树而非简单数组连接在一起的。这种树结构使得在一份有数百或数千页的文档中查找给定页面更快。优秀的 PDF 应用程序会构建一棵平衡的树（即在给定节点数下高度最小的树），从而确保能快速定位某一特定页面。没有子节点的节点就是页面本身。一个七页的页树结构示例见图~\ref{fig:4-2}。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/ch04/fig-4-2-a-page-tree-for-seven-pages-the-exact-shape-of-the.png}
+\caption{七页的页树。树的确切形状由各个 PDF 应用程序自行决定。该树的 PDF 代码见示例~4-2。}
+\label{fig:4-2}
+\end{figure}
+
+它用 PDF 对象写出如示例~4-2 所示。中间或根页树节点（即不是页面本身的节点）中的条目总结在表~\ref{tab:pagetree} 中。
+
+\begin{lstlisting}[language=pdfsyntax,caption={用于构建图~4-2 所示页树的 PDF 对象（示例~4-2）}]
+1 0 obj <|根节点|>
+<< /Type /Pages /Kids [2 0 R 3 0 R 4 0 R] /Count 7 >>
+endobj
+2 0 obj <|中间节点|>
+<< /Type /Pages /Kids [5 0 R 6 0 R 7 0 R] /Parent 1 0 R /Count 3 >>
+endobj
+3 0 obj <|中间节点|>
+<< /Type /Pages /Kids [8 0 R 9 0 R 10 0 R] /Parent 1 0 R /Count 3 >>
+endobj
+4 0 obj <|第 7 页|>
+<< /Type /Page /Parent 1 0 R /MediaBox [0 0 500 500] /Resources << >> >>
+endobj
+5 0 obj <|第 1 页|>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 500 500] /Resources << >> >>
+endobj
+6 0 obj <|第 2 页|>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 500 500] /Resources << >> >>
+endobj
+7 0 obj <|第 3 页|>
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 500 500] /Resources << >> >>
+endobj
+8 0 obj <|第 4 页|>
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 500 500] /Resources << >> >>
+endobj
+9 0 obj <|第 5 页|>
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 500 500] /Resources << >> >>
+endobj
+10 0 obj <|第 6 页|>
+<< /Type /Page /Parent 3 0 R /MediaBox [0 0 500 500] /Resources << >> >>
+endobj
+\end{lstlisting}
+
+\begin{longtable}{@{}p{0.14\linewidth}p{0.24\linewidth}p{0.54\linewidth}@{}}
+\caption{中间或根页树节点中的条目（*表示必需条目）}\label{tab:pagetree}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endfirsthead
+\caption[]{中间或根页树节点中的条目（续）}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{/Type*} & 名称 & 必须为 \texttt{/Pages}。 \\
+\texttt{/Kids*} & 由间接引用组成的数组 & 该节点的直接子页树节点。 \\
+\texttt{/Count*} & 整数 & 以该节点为最终子节点的页面节点（而非其他页树节点）的数目。 \\
+\texttt{/Parent} & 对页树节点的间接引用 & 对该节点父节点（即以该节点为子节点的那个节点）的引用。若不是页树的根节点则必须存在。 \\
+\end{longtable}
+
+在这棵树中，任何页面距离根节点最多不超过两次间接引用即可找到。
+
+\section{文本字符串}
+\label{sec:text-strings}
+页面实际文本内容之外的字符串（例如书签名称、文档信息等）称为文本字符串（text string）。它们使用 PDFDocEncoding 或（在较新的文档中）Unicode 编码。PDFDocEncoding 基于 ISO Latin-1 编码，在 ISO 标准 32000-1:2008 的附录 D 中有完整文档。
+
+以 Unicode 编码的文本字符串通过查看前两个字节来识别：它们将是 254 后跟 255。这是 Unicode 字节序标记 U+FEFF，表示 UTF16BE 编码。这意味着 PDFDocEncoding 字符串不能以 þ（254）后跟 ÿ（255）开头，但在任何合理的情形下这都不太可能发生。
+
+\section{日期}
+\label{sec:dates}
+文档信息字典中的创建和修改日期 \texttt{/CreationDate} 和 \texttt{/ModDate} 是 PDF 日期格式的例子，它把一个日期编码在一个字符串中，并包含时区信息。
+
+一个日期字符串的格式为：
+\begin{lstlisting}[language=pdfsyntax]
+(D:YYYYMMDDHHmmSSOHH'mm')
+\end{lstlisting}
+其中括号照例表示一个字符串。日期的其他部分总结在表~\ref{tab:date} 中。
+
+\begin{table}[h]
+\centering
+\caption{PDF 日期格式的组成部分}\label{tab:date}
+\begin{tabular}{@{}ll@{}}
+\toprule
+部分 & 含义 \\
+\midrule
+\texttt{YYYY} & 年份，四位数字，如 2008。 \\
+\texttt{MM} & 月份，两位数字，01 到 12。 \\
+\texttt{DD} & 日，两位数字，01 到 31。 \\
+\texttt{HH} & 小时，两位数字，00 到 23。 \\
+\texttt{mm} & 分钟，两位数字，00 到 59。 \\
+\texttt{SS} & 秒，两位数字，00 到 59。 \\
+\texttt{O} & 本地时间与世界时间的关系，为 \texttt{+}、\texttt{-} 或 \texttt{Z}。\texttt{+} 表示本地时间晚于 UT，\texttt{-} 表示早于，\texttt{Z} 表示等于世界时间。 \\
+\texttt{HH'} & 与世界时间的偏移量绝对值（小时），两位数字，00 到 23。 \\
+\texttt{mm'} & 与世界时间的偏移量绝对值（分钟），两位数字，00 到 59。 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+年中各部分之后的都是可选的。例如，\texttt{(D:1999)} 完全合法。不过显然，如果省略某一部分，就必须省略其后的一切，否则结果会有歧义。\texttt{DD} 和 \texttt{MM} 的默认值是 01，其余部分的默认值是零。
+
+例如：
+\begin{lstlisting}[language=pdfsyntax]
+(D:20060926213913+02'00')
+\end{lstlisting}
+表示 2006 年 9 月 26 日晚上 9:39:13，所在时区比世界时间早两个小时。
+
+\section{把它们组合起来}
+这是一份手工创建的文本，将用第~\ref{ch:building-simple-pdf}~章介绍的方法经 pdftk 处理成一份合法的 PDF 文件。它是一份三页文档，带有文档信息字典和页树。图~\ref{fig:4-3} 给出了该文档在 Acrobat Reader 中显示的情形。图~\ref{fig:4-4} 是对应的对象图。
+
+\begin{lstlisting}[language=pdfsyntax,caption={一份带有文档信息字典的三页文档（示例~4-3）}]
+%PDF-1.0
+1 0 obj <|页树顶层：有两个子节点——第一页和一个中间页树节点|>
+<< /Kids [2 0 R 3 0 R] /Type /Pages /Count 3 >>
+endobj
+4 0 obj <|第一页的内容流|>
+<< >>
+stream
+1. 0.000000 0.000000 1. 50. 770. cm BT /F0 36. Tf (Page One) Tj ET
+endstream
+endobj
+2 0 obj <|第一页|>
+<<
+  /Rotate 0
+  /Parent 1 0 R
+  /Resources
+    << /Font << /F0 << /BaseFont /Times-Italic /Subtype /Type1 /Type /Font >> >> >>
+  /MediaBox [0.000000 0.000000 595.275590551 841.88976378]
+  /Type /Page
+  /Contents [4 0 R]
+>>
+endobj
+5 0 obj <|文档目录|>
+<< /PageLayout /TwoColumnLeft /Pages 1 0 R /Type /Catalog >>
+endobj
+6 0 obj <|第三页|>
+<<
+  /Rotate 0
+  /Parent 3 0 R
+  /Resources
+    << /Font << /F0 << /BaseFont /Times-Italic /Subtype /Type1 /Type /Font >> >> >>
+  /MediaBox [0.000000 0.000000 595.275590551 841.88976378]
+  /Type /Page
+  /Contents [7 0 R]
+>>
+endobj
+3 0 obj <|中间页树节点，链接到第二页和第三页|>
+<< /Parent 1 0 R /Kids [8 0 R 6 0 R] /Count 2 /Type /Pages >>
+endobj
+8 0 obj <|第二页|>
+<<
+  /Rotate 270
+  /Parent 3 0 R
+  /Resources
+    << /Font << /F0 << /BaseFont /Times-Italic /Subtype /Type1 /Type /Font >> >> >>
+  /MediaBox [0.000000 0.000000 595.275590551 841.88976378]
+  /Type /Page
+  /Contents [9 0 R]
+>>
+endobj
+9 0 obj <|第二页的内容流|>
+<< >>
+stream
+q 1. 0.000000 0.000000 1. 50. 770. cm BT /F0 36. Tf (Page Two) Tj ET Q
+1. 0.000000 0.000000 1. 50. 750 cm BT /F0 16 Tf ((Rotated by 270 degrees)) Tj ET
+endstream
+endobj
+7 0 obj <|第三页的内容流|>
+<< >>
+stream
+1. 0.000000 0.000000 1. 50. 770. cm BT /F0 36. Tf (Page Three) Tj ET
+endstream
+endobj
+10 0 obj <|文档信息字典|>
+<<
+  /Title (PDF Explained Example)
+  /Author (John Whitington)
+  /Producer (Manually Created)
+  /ModDate (D:20110313002346Z)
+  /CreationDate (D:2011)
+>>
+endobj xref
+0 11
+trailer <|文件尾字典|>
+<<
+  /Info 10 0 R
+  /Root 5 0 R
+  /Size 11
+  /ID [<75ff22189ceac848dfa2afec93deee03> <057928614d9711db835e000d937095a2>]
+>>
+startxref
+0
+%%EOF
+\end{lstlisting}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.42\linewidth]{figures/ch04/fig-4-3-example-4-3-converted-to-a-valid-pdf-with-pdftk-an.png}
+\caption{示例~4-3 经 pdftk 转换为合法 PDF 并在 Acrobat Reader 中显示}
+\label{fig:4-3}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\linewidth]{figures/ch04/fig-4-4-object-graph-for-example-4-3.png}
+\caption{示例~4-3 的对象图}
+\label{fig:4-4}
+\end{figure}

@@ -1,0 +1,467 @@
+% 第 3 章 文件结构 (File Structure) — 逐字翻译自原书 p.25–38
+\chapter{文件结构}
+\label{ch:file-structure}
+
+在本章中，我们描述 PDF 文件四个主要部分的布局与内容，以及构成每一部分的对象的语法。我们还将概述把 PDF 文件读入一个高层的数据结构的过程，以及把该结构写入 PDF 文件这一相反的操作。
+
+\section{文件布局}
+一个简单合法的 PDF 文件按顺序有四部分：
+\begin{enumerate}
+  \item 文件头（header），给出 PDF 的版本号。
+  \item 主体（body），包含页面、图形内容以及大量附属信息，全部编码为一系列对象。
+  \item 交叉引用表（cross-reference table），列出每个对象在文件中的位置，以便随机访问。
+  \item 文件尾（trailer），含文件尾字典，帮助定位文件的各个部分，并列出若干无需处理整个文件即可读取的元数据。
+\end{enumerate}
+
+为便于参考，我们把第~\ref{ch:building-simple-pdf}~章的「Hello, World」PDF 复制为例 Example~3-1。四个部分各自的第一行都已加了标注。
+
+\begin{lstlisting}[language=pdfsyntax,caption={一个小型 PDF 文件（示例~3-1）}]
+%PDF-1.0
+%âãÏÓ
+1 0 obj <|主体由此开始|>
+<<
+/Kids [2 0 R]
+/Count 1
+/Type /Pages
+>>
+endobj
+2 0 obj
+<<
+/Rotate 0
+/Parent 1 0 R
+/Resources 3 0 R
+/MediaBox [0 0 612 792]
+/Contents [4 0 R]
+/Type /Page
+>>
+endobj
+3 0 obj
+<<
+/Font
+<<
+/F0
+<<
+/BaseFont /Times-Italic
+/Subtype /Type1
+/Type /Font
+>>
+>>
+>>
+endobj
+4 0 obj
+<<
+/Length 65
+>>
+stream
+1. 0. 0. 1. 50. 700. cm
+BT
+  /F0 36. Tf
+  (Hello, World!) Tj
+ET
+endstream
+endobj
+5 0 obj
+<<
+/Pages 1 0 R
+/Type /Catalog
+>>
+endobj
+xref <|交叉引用表由此开始|>
+0 6
+0000000000 65535 f
+0000000015 00000 n
+0000000074 00000 n
+0000000192 00000 n
+0000000291 00000 n
+0000000409 00000 n
+trailer <|文件尾由此开始|>
+<<
+/Root 5 0 R
+/Size 6
+>>
+startxref
+459
+%%EOF
+\end{lstlisting}
+
+\noindent 其中 \texttt{\%PDF-1.0} 一行是文件头的开始。
+
+\subsection{图}
+PDF 文件中对象的集合构成一个图（graph）。此处「图」的含义与饼图或柱状图毫无关系，而是指由链接相互连接的节点集合。
+
+在我们的情形中，节点是 PDF 对象，链接是间接引用。读取一份 PDF 文档，就是用文件中的 PDF 对象构建出一个图的过程。这个图是有向的——链接只朝一个方向。
+
+图~\ref{fig:3-1} 给出了示例~3-1 中 helloworld.pdf 文档的对象图。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch03/fig-3-1-the-graph-of-objects-in-our-example-file.png}
+\caption{我们示例文件的对象图}
+\label{fig:3-1}
+\end{figure}
+
+我们现在依次仔细考察这四个部分，并以示例~3-1 为参照。
+
+\section{文件头}
+PDF 文件的第一行给出文档的版本号。在我们的示例中，它是：
+
+\begin{lstlisting}[language=pdfsyntax]
+%PDF-1.0
+\end{lstlisting}
+
+这把文件定义为 PDF 1.0 版。PDF 是向后兼容的，因此一份 PDF 1.3 文档应当能被一个了解（例如）PDF 1.5 的程序读取。它在很大程度上也是向前兼容的，因此大多数 PDF 程序都会尝试读取任何文件，无论它声称的版本号是什么。
+
+由于 PDF 文件几乎总是包含二进制数据，如果行尾被改动（例如文件以文本模式通过 FTP 传输），它们就可能损坏。为了让旧的文件传输程序能判定该文件是二进制的，通常在文件头中加入若干字符码高于 127 的字节。例如：
+
+\begin{lstlisting}[language=pdfsyntax]
+%âãÏÓ
+\end{lstlisting}
+
+百分号表示这是又一行文件头，其余几个字节是任意的高于 127 的字符码。因此，我们示例中完整的文件头是：
+
+\begin{lstlisting}[language=pdfsyntax]
+%PDF-1.0
+%âãÏÓ
+\end{lstlisting}
+
+\section{主体}
+文件主体由一系列对象组成，每个对象前有一行写明对象号、生成号和 \texttt{obj} 关键字，其后在另一行上跟 \texttt{endobj} 关键字。例如：
+
+\begin{lstlisting}[language=pdfsyntax]
+1 0 obj
+<<
+/Kids [2 0 R]
+/Count 1
+/Type /Pages
+>>
+endobj
+\end{lstlisting}
+
+这里对象号是 \texttt{1}，生成号是 \texttt{0}（几乎总是如此）。对象 1 的内容位于 \texttt{1 0 obj} 和 \texttt{endobj} 两行之间。本例中，它是字典 \texttt{<{}</Kids [2 0 R] /Count 1 /Type /Pages>{}>}。
+
+\section{交叉引用表}
+交叉引用表列出文件主体中每个对象的字节偏移量。这使得对象可以被随机访问，从而无需按顺序读取，而从未被使用的对象也永远不会被读取。这意味着，即便是计算一份 PDF 文档的页数这样简单的操作，也能很快完成，哪怕文件很大。
+
+PDF 文件中的每个对象都有一个对象号和一个生成号。生成号在交叉引用表条目被复用时使用——我们这里不考虑它（它总为零）。
+
+就我们的目的而言，可以把交叉引用表看作由下面几部分组成：一行表头标明条目数，接着是一个特殊条目，然后为文件主体中的每个对象各占一行。在我们的文件中：
+
+\begin{lstlisting}[language=pdfsyntax]
+0 6 <|表中六个条目，从 0 开始|>
+0000000000 65535 f <|特殊条目|>
+0000000015 00000 n <|对象 1 在字节偏移 15 处|>
+0000000074 00000 n <|对象 2 在字节偏移 74 处|>
+0000000192 00000 n <|以此类推……|>
+0000000291 00000 n
+0000000409 00000 n <|对象 5 在字节偏移 409 处|>
+\end{lstlisting}
+
+注意，字节偏移量以前导零存储，以确保每个条目长度相同。这样，我们也可以对交叉引用表进行随机访问。
+
+\section{文件尾}
+文件尾的第一行就是 \texttt{trailer} 关键字。其后是文件尾字典，它至少包含 \texttt{/Size} 条目（给出交叉引用表中的条目数）和 \texttt{/Root} 条目（给出文档目录的对象号，而文档目录是主体中对象图的根元素）。接着是一行仅有 \texttt{startxref} 关键字，一行只有一个数字（交叉引用表在文件中起始处的字节偏移量），然后是 \texttt{\%\%EOF} 行，标志 PDF 文件的结束。
+
+下面是示例~3-1 的文件尾：
+
+\begin{lstlisting}[language=pdfsyntax]
+trailer <|trailer 关键字|>
+<< <|文件尾字典|>
+/Root 5 0 R
+/Size 6
+>>
+startxref <|startxref 关键字|>
+459 <|交叉引用表的字节偏移量|>
+%%EOF <|文件结束标记|>
+\end{lstlisting}
+
+文件尾是从文件末尾向前读取的：先找到文件结束标记，取出交叉引用表的字节偏移量，然后解析文件尾字典。\texttt{trailer} 关键字标记文件尾的上界。
+
+\section{词法约定}
+PDF 文件是一串 8 位字节的序列。运用本章描述的规则，这些字符可以被归并为词法单元（token，例如关键字和数字），从而解析文件。
+
+一些通用规则适用于文件主体，且常常也适用于 PDF 文件中各种其他语言。字符分三类：常规字符、空白字符和分隔符。空白字符列于表~\ref{tab:whitespace}。分隔符有 \texttt{( ) < > [ ] \{ \} / \%}，用于定义数组、字典等。所有其他字符都是常规字符，没有特殊含义。
+
+\begin{table}[h]
+\centering
+\caption{空白字符}\label{tab:whitespace}
+\begin{tabular}{cl}
+\toprule
+字符码 & 含义 \\
+\midrule
+0 & Null（空字符） \\
+9 & Tab（制表符） \\
+10 & Line feed（换行） \\
+12 & Form feed（换页） \\
+13 & Carriage return（回车） \\
+32 & Space（空格） \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+PDF 文件可以用 \texttt{<CR>}、\texttt{<LF>} 或 \texttt{<CR><LF>} 序列来结束一行。但要注意，批量改动行尾（例如在文本编辑器中）很可能损坏文件，因为这会改动那些碰巧出现在压缩二进制数据段中间的行尾序列。
+
+\section{对象}
+PDF 支持五种基本对象：
+\begin{itemize}
+  \item 整数和实数，例如 \texttt{42} 和 \texttt{3.1415}。
+  \item 字符串，用括号括起，并有多种编码。例如 \texttt{(The Quick Brown Fox)}。
+  \item 名称，用作字典中的键，以及无数其他用途。它们以 \texttt{/} 引入，例如 \texttt{/Blue}。
+  \item 布尔值，由关键字 \texttt{true} 和 \texttt{false} 表示。
+  \item 空对象（null object），由关键字 \texttt{null} 表示。
+\end{itemize}
+以及三种复合对象：
+\begin{itemize}
+  \item 数组，包含其他对象的有序集合，例如 \texttt{[1 0 0 0]}。
+  \item 字典，由无序的若干对组成，把名称映射到对象。例如 \texttt{<{}</Contents 4 0 R /Resources 5 0 R>{}>}，它把 \texttt{/Contents} 映射到间接引用 \texttt{4 0 R}，把 \texttt{/Resources} 映射到间接引用 \texttt{5 0 R}。
+  \item 流，存放二进制数据，连同描述该数据属性（如长度和任何压缩参数）的字典。流用于存储图像、字体等。
+\end{itemize}
+以及一种把对象连接在一起的方式：
+\begin{itemize}
+  \item 间接引用，构成从一个对象到另一个对象的链接。
+\end{itemize}
+
+一个 PDF 文件由一张对象图构成，间接引用形成其中的链接。示例~3-1 的对象图见图~\ref{fig:3-1}。
+
+\subsection{整数与实数}
+整数写作一个或多个十进制数字 \texttt{0..9}，前面可选地带有正号或负号：
+\begin{lstlisting}
+0   +1   -1   63
+\end{lstlisting}
+实数写作一个或多个十进制数字，前面可选地带有正号或负号，并可选地有一个小数点，小数点可以在开头、中间或末尾：
+\begin{lstlisting}
+0.0   0.   .0   -0.004   65.4
+\end{lstlisting}
+规范常常允许某个对象既可以是整数也可以是实数。有时它必须是整数。此外，整数和实数的范围与精度由 PDF 实现而非标准来定义。在某些实现中，若整数超出可用范围，会被转换为实数。不允许使用指数记法。例如，你不能写作 \texttt{4.5e-6}。
+
+\subsection{字符串}
+字符串由一系列字节组成，写在括号之间：
+\begin{lstlisting}[language=pdfsyntax]
+(Hello, World!)
+\end{lstlisting}
+反斜杠 \texttt{\textbackslash} 字符和括号字符 \texttt{( )} 必须在其前加反斜杠来转义。例如，写作：
+\begin{lstlisting}[language=pdfsyntax]
+(Some \\ escaped \(characters)
+\end{lstlisting}
+表示字符串「Some \textbackslash{} escaped (characters」。字符串内成对的括号无需转义。例如，\texttt{(Red (Rouge))} 表示字符串「Red (Rouge)」。
+
+反斜杠还可用于引入其他字符码以增强可读性（见表~\ref{tab:escape}）。
+
+\begin{table}[h]
+\centering
+\caption{字符串中的转义序列}\label{tab:escape}
+\begin{tabular}{ll}
+\toprule
+字符序列 & 含义 \\
+\midrule
+\texttt{\textbackslash n} & Line feed（换行） \\
+\texttt{\textbackslash r} & Carriage return（回车） \\
+\texttt{\textbackslash t} & Horizontal tab（水平制表符） \\
+\texttt{\textbackslash b} & Backspace（退格） \\
+\texttt{\textbackslash f} & Form feed（换页） \\
+\texttt{\textbackslash ddd} & 三个八进制数字表示的字符码 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+字符串从文件读出、并把转义字符解析为构成该字符串的一系列字节之后，便可按第~\pageref{sec:text-strings}~页「文本字符串」一节所述进行解释。
+
+\subsubsection*{十六进制字符串}
+字符串也可以写作夹在 \texttt{<} 和 \texttt{>} 之间的一串十六进制数字，每两位代表一个字节：
+\begin{lstlisting}[language=pdfsyntax]
+<4F6Eff00> <|字节 0x4F、0x6E、0xFF 和 0x00|>
+\end{lstlisting}
+当数字个数为奇数时，最后一个视为补 0。十六进制字符串通常用于让二进制数据便于人阅读。它在功能上与用通常方式描述字符串相同。
+
+\subsection{名称}
+名称在 PDF 中无处不在，用作字典的键，并用于定义各种多值对象——若用整数来枚举它们会不够直观。名称以正斜杠引入。例如：
+\begin{lstlisting}[language=pdfsyntax]
+/French
+\end{lstlisting}
+\texttt{/} 字符是名称的一部分——事实上，单独一个 \texttt{/} 就是一个合法的名称。名称不能包含空白字符或分隔符，但当某个名称需要对应一个含有这些字符的外部名称（例如空格）时，我们可以使用井号后跟两个十进制数字：
+\begin{lstlisting}[language=pdfsyntax]
+/Websafe#20Dark#20Green
+\end{lstlisting}
+这表示名称 \texttt{/Websafe Dark Green}，因为在 ASCII 中十六进制 20 是空格的编码。名称区分大小写（\texttt{/French} 和 \texttt{/french} 是不同的）。
+
+\subsection{布尔值}
+PDF 允许布尔值 \texttt{true} 和 \texttt{false}。它们常常用作字典条目中的标志。
+
+\subsection{数组}
+数组表示 PDF 对象（包括其他数组）的有序集合。这些对象不必都是同一类型。例如，数组：
+\begin{lstlisting}[language=pdfsyntax]
+[0 0 400 500]
+\end{lstlisting}
+依次包含四个数字：\texttt{0}、\texttt{0}、\texttt{400}、\texttt{500}。数组：
+\begin{lstlisting}[language=pdfsyntax]
+[/Green /Blue [/Red /Yellow]]
+\end{lstlisting}
+包含三项：名称 \texttt{/Green}、名称 \texttt{/Blue} 和由两个名称组成的数组 \texttt{[/Red /Yellow]}。
+
+\subsection{字典}
+字典表示键值对的无序集合。字典把键映射到值——给出一个键，在字典中查找它的结果就是值。键是名称，值可以是任意 PDF 对象。字典写在 \texttt{<{}<} 和 \texttt{>{}>} 之间。例如：
+\begin{lstlisting}[language=pdfsyntax]
+<</One 1 /Two 2 /Three 3>>
+\end{lstlisting}
+把名称 \texttt{/One} 映射到整数 \texttt{1}，名称 \texttt{/Two} 映射到整数 \texttt{2}，名称 \texttt{/Three} 映射到整数 \texttt{3}。字典当然可以包含其他字典。嵌套的字典构成了大多数 PDF 文件中非图形结构化数据的主体。
+
+\subsection{间接引用}
+为了把 PDF 内容分散到不同对象中（从而数据可以只在需要时才读取），我们用间接引用把它们连接起来。对对象 \texttt{6} 的间接引用写作：
+\begin{lstlisting}[language=pdfsyntax]
+6 0 R
+\end{lstlisting}
+这里 \texttt{6} 是对象号，\texttt{0} 是生成号（我们不在此考虑），\texttt{R} 是间接引用关键字。例如，下面是一个使用间接引用的典型字典：
+\begin{lstlisting}[language=pdfsyntax]
+<< /Resources 10 0 R
+   /Contents [4 0 R] >>
+\end{lstlisting}
+本例中，对象 \texttt{10} 和 \texttt{4} 在字典的值中被引用。
+
+\subsection{流与过滤器}
+流用于存储二进制数据。它由一个字典和随后的一块二进制数据组成。字典列出数据的长度，并根据流的具体用途可选地列出其他参数。
+
+在语法上，一个流由一个字典、其后 \texttt{stream} 关键字、一个换行（\texttt{<LF>} 或 \texttt{<CR><LF>}）、零个或多个字节的数据、又一个换行，以及最后的 \texttt{endstream} 关键字组成。取自我们的示例文件：
+
+\begin{lstlisting}[language=pdfsyntax]
+4 0 obj <|对象 4|>
+<<
+/Length 65 <|数据的长度|>
+>>
+stream <|stream 关键字|>
+1. 0. 0. 1. 50. 700. cm <|65 字节数据，此处为图形流|>
+BT
+  /F0 36. Tf
+  (Hello, World!) Tj
+ET
+endstream <|endstream 关键字|>
+endobj <|对象结束|>
+\end{lstlisting}
+
+这里字典只含 \texttt{/Length} 条目，给出流的字节长度。所有流都必须是间接对象。流几乎总是被压缩，压缩机制见表~\ref{tab:compression}。
+
+\begin{longtable}{@{}lp{0.62\linewidth}@{}}
+\caption{PDF 流压缩方法}\label{tab:compression}\\
+\toprule
+方法名 & 说明 \\
+\midrule
+\endfirsthead
+\caption[]{PDF 流压缩方法（续）}\\
+\toprule
+方法名 & 说明 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{/ASCIIHexDecode} & 压缩数据中每两个十六进制数字产生一个字节的解压数据。\texttt{>} 表示数据结束。空白字符被忽略。本过滤器和 \texttt{/ASCII85Decode} 旨在把数据降到 7 位——\texttt{/ASCII85Decode} 更复杂，但更紧凑。 \\
+\texttt{/ASCII85Decode} & 这种 7 位编码使用可打印字符 \texttt{!} 到 \texttt{u} 以及 \texttt{z}。序列 \texttt{~>} 表示数据结束。 \\
+\texttt{/LZWDecode} & 实现 Lempel-Ziv-Welch 压缩，与 TIFF 图像格式所用相同。 \\
+\texttt{/FlateDecode} & Flate 压缩，与开源 zlib 库所用相同，定义于 RFC 1950。\texttt{/LZWDecode} 和 \texttt{/FlateDecode} 都可以在流字典中带有预测器（predictor），用于定义对数据的后处理，以逆转压缩时所做的前处理。 \\
+\texttt{/RunLengthDecode} & 一种简单的、基于字节的游程压缩器。 \\
+\texttt{/CCITTFaxDecode} & 实现第 3 组和第 4 组编码，与传真机所用相同。适用于单色（1bpp）图像，不适用于一般数据。 \\
+\texttt{/JBIG2Decode} & 一种更现代、更好的压缩机制，适用于 \texttt{/CCITTFaxDecode} 所适用的那类数据，但也适用于灰度和彩色图像以及一般数据。实现 JBIG2 压缩方法。 \\
+\texttt{/DCTDecode} & JPEG 有损压缩。完整的 JPEG 文件可以放入其中，包括全部文件头。 \\
+\texttt{/JPXDecode} & JPEG2000 有损与无损压缩。限于 JPX 基线特性集，但有几条例外。 \\
+\end{longtable}
+
+下面是一个压缩流的例子：
+\begin{lstlisting}[language=pdfsyntax]
+796 0 obj
+<</Length 275 /Filter /FlateDecode>>
+stream
+HTKO0 <|另有 268 字节二进制数据……|>
+endstream
+endobj
+\end{lstlisting}
+
+通过在流字典中的 \texttt{/Filter} 条目里指定一个数组而非一个名称，可以使用多个过滤器。例如，一幅先用 JPEG 方法压缩、再用 ASCII85 编码的图像，可能有如下过滤器条目：
+\begin{lstlisting}[language=pdfsyntax]
+/Filter [/ASCII85Decode /DCTDecode]
+\end{lstlisting}
+需要外部参数的过滤器（例如在数据流本身之外定义压缩参数）也会把那些参数存放在流字典中。
+
+\section{增量更新}
+增量更新允许通过把改动追加到文件末尾来更新文件，这样就不必重写整个文件（对大文件而言这可能耗时很久）。这次更新构成新的或改动的对象，以及对交叉引用表的更新。这意味着保存改动耗时更少，但文件可能变得臃肿（因为不再需要的对象无法被删除）。
+
+这一更新过程可能发生多次。一个副作用是：以这种方式更新的文件，其改动可以被撤销一级或多级，以恢复文档的较早版本。
+
+更改经过数字签名的文档时，所有更新都必须以增量方式进行——否则数字签名将失效。接收方可以撤销这些增量更新，以取回原始的、经认证的文档。
+
+当一个文件被增量更新时，会加入一个新的文件尾，其中包含前一文件尾的所有条目，以及一个 \texttt{/Prev} 条目，给出前一交叉引用表的字节偏移量。因此，一个经过增量更新的文件会有多个文件尾字典和文件结束标记。这样，PDF 应用程序可以按相反顺序读取各个交叉引用段，从而构建出文件中每个对象最新版本的列表。被替换的对象保留相同的对象号。
+
+\section{对象流与交叉引用流}
+自 PDF 1.5 起，引入了一种新机制，通过允许把许多对象放入单个对象流（整个流被压缩）来进一步压缩 PDF 文件。与此同时，还引入了一种引用这些流中对象的新机制——交叉引用流。
+
+一个文件通常会使用若干组对象流，把在特定时刻所需的对象归在一起，例如第一页的所有对象、第二页的所有对象，等等。这保留了文档的随机访问特性——若把一个文件中的所有对象都放入单个对象流，该特性就会丧失。对象流不能包含其他流。
+
+以这些机制压缩的文件相当难以人工阅读，因此我们可以照常使用 pdftk 的解压操作，把它们重写为解压形式以便检视。这有一个副作用：写出的文件不含对象流和交叉引用流。详见第~\ref{ch:working-with-pdftk}~章。
+
+\section{线性化 PDF}
+在网络环境中查看一个大的 PDF 文件时，尤其是数据率低或网络延迟高时，用户不希望等整个文件下载完才能查看。当文档在网页浏览器中查看时，这一点尤为重要。
+
+我们希望第一页能迅速出现，而切换到另一页（通过点击超链接或书签）也能尽可能快。在单个页面本身就很大（而不仅仅是整个文档很大）的情况下，我们希望页面内容能增量地出现，最重要的内容先出现。诸如 HTTP（HyperText Transfer Protocol，超文本传输协议，用于在网页浏览器中获取网页）之类的网络传输机制通常允许获取任意一块数据。然而，由于延迟的存在，我们希望一次性获取一个页面所需的全部数据块，而不是为每个对象各取一个、成百上千个小块。
+
+PDF 1.2 引入了这样一种机制——线性化 PDF。它增加了关于如何在文件中排列对象的规则，以及表明这些对象是如何排列的提示表（hint table）。该系统是向后兼容的，因此一个线性化的 PDF 文件同时也是一份普通的 PDF 文件，可被不理解线性化 PDF 的阅读器当作普通文件读取。
+
+一个线性化的 PDF 文件可以通过在文件顶部、紧随文件头之后存在一个线性化字典来识别。例如：
+\begin{lstlisting}[language=pdfsyntax]
+%PDF-1.4
+%âãÏÓ
+4 0 obj
+<< /E 200967
+   /H [ 667 140 ]
+   /L 201431
+   /Linearized 1
+   /N 1
+   /O 7
+   /T 201230
+>>
+endobj
+\end{lstlisting}
+随 GhostScript 附带的 \texttt{pdfopt} 命令行程序可以线性化一个文件。例如：
+\begin{lstlisting}
+pdfopt input.pdf output.pdf
+\end{lstlisting}
+这会把 \texttt{input.pdf} 线性化并把结果写入 \texttt{output.pdf}。
+
+\section{PDF 文件是如何被读取的}
+要把一个 PDF 文件从一串扁平的字节读取为内存中的一张对象图，通常会经历以下步骤：
+\begin{enumerate}
+  \item 从文件开头读取 PDF 文件头，核实它的确是一份 PDF 文档，并取出版本号。
+  \item 此时从文件末尾向前搜索，找到文件结束标记。随后可以读取文件尾字典，并取出交叉引用表起始处的字节偏移量。
+  \item 现在可以读取交叉引用表了。至此我们知道文件中每个对象的位置。
+  \item 在这一阶段，可以读取并解析所有对象，也可以把这个过程推迟到每个对象真正需要时再按需读取。
+  \item 现在可以使用这些数据了：提取页面、解析图形内容、提取元数据等等。
+\end{enumerate}
+这并非穷尽的描述，因为可能存在许多复杂的情形（加密、线性化、对象流和交叉引用流）。
+
+下面这段以伪代码（pseudocode）给出的递归数据结构可以持有一个 PDF 对象：
+\begin{lstlisting}
+pdfobject ::= Null
+            | Boolean of bool
+            | Integer of int
+            | Real of real
+            | String of string
+            | Name of string
+            | Array of pdfobject array <|由 pdfobject 组成的数组|>
+            | Dictionary of (string, pdfobject) array <|由 (string, pdfobject) 对组成的数组|>
+            | Stream of (pdfobject, bytes) <|流字典与流数据|>
+            | Indirect of int
+\end{lstlisting}
+例如，对象 \texttt{<{}< /Kids [2 0 R] /Count 1 /Type /Pages >{}>} 可以表示为：
+\begin{lstlisting}
+Dictionary
+  ((Name (/Kids), Array (Indirect 2)),
+   (Name (/Count), Integer (1)),
+   (Name (/Type), Name (/Pages)))
+\end{lstlisting}
+本章前面给出的图~\ref{fig:3-1} 展示了示例~3-1 文件的对象图。
+
+\section{PDF 文件是如何被写入的}
+把一份 PDF 文档写入文件中的一串字节，比读取它要简单得多——我们不必支持全部 PDF 格式，只需支持我们打算使用的那一子集。写一个 PDF 文件非常快，因为它无非是把对象图展平为一串字节而已。
+\begin{enumerate}
+  \item 输出文件头。
+  \item 移除任何不被 PDF 中其他对象引用的对象。这避免写入不再需要的对象。
+  \item 重新为对象编号，使它们从 \texttt{1} 到 \texttt{n}，其中 \texttt{n} 是文件中对象的数目。
+  \item 从对象号 \texttt{1} 开始逐个输出对象，记录每个对象的字节偏移量以供交叉引用表使用。
+  \item 写入交叉引用表。
+  \item 写入文件尾、文件尾字典和文件结束标记。
+\end{enumerate}

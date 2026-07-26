@@ -1,0 +1,79 @@
+Writing Encrypted Documents
+105
+Editing Encrypted Documents
+105
+9. Working with Pdftk . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  107
+Command Line Syntax
+107
+Merging Documents
+108
+What Happens when Files are Merged
+109
+Splitting Documents
+110
+What Happens when Files are Split
+110
+Stamps and Watermarks
+111
+How a Stamp is Added
+111
+Extracting and Setting Metadata
+111
+File Attachments
+112
+Encryption and Decryption
+113
+Decrypting Input Files
+113
+Encrypting the Output
+113
+Compression
+114
+10. PDF Software and Documentation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  115
+PDF Viewers
+115
+Adobe Reader
+115
+Preview
+116
+Xpdf
+116
+GSview
+116
+Software Libraries
+116
+iText for Java and C#
+116
+TCPDF for PHP
+117
+Processing PDF with Perl
+117
+PDF on Mac OS X
+117
+Converting Formats
+117
+PDF to PostScript and Back Again
+118
+Rasterizing PDF to an Image
+118
+Printing Files to PDF
+118
+PDF Editors
+118
+Adobe Acrobat
+119
+Editing with Preview on Mac OS X
+119
+PDF and Graphics Documentation
+119
+ISO 32000 and the PDF File Format
+119
+PDF Hacks
+120
+Related Topics
+120
+Forums and Discussion
+120
+Adobe’s Website Resources
+121
+vi | Table of Contents

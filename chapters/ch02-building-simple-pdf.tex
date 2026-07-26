@@ -1,0 +1,365 @@
+% 第 2 章 构建一个简单 PDF (Building a Simple PDF) — 逐字翻译自原书 p.13–23
+\chapter{构建一个简单 PDF}
+\label{ch:building-simple-pdf}
+
+在本章中，我们将在文本编辑器中手工构建 PDF 内容。随后，我们将使用免费的 pdftk 程序把它转换成一个合法的 PDF 文件，并在 PDF 阅读器中查看输出结果。本示例以及本书所有的 PDF 文件都可以从本书的网页下载。
+
+我们会一次接触到许多新概念，所以如果觉得信息量太大也不必担心——在后续章节中我们还会回到这些内容上来。
+
+\section{pdftk——PDF 工具箱}
+pdftk 是一款免费、开源的命令行工具，适用于 Microsoft Windows、Mac OS X 和 Unix。我们将在本章（以及全书）中使用它，把我们用文本编辑器写成的 PDF 内容转换为合法的 PDF 文件。pdftk 还可以用来：
+\begin{itemize}
+  \item 合并与拆分 PDF 文档
+  \item 旋转 PDF 页面
+  \item 解密与加密
+  \item 用数据填充 PDF 表单
+  \item 施加水印与图章
+  \item 打印并更改 PDF 元数据
+  \item 将文件附加到 PDF 文档
+\end{itemize}
+
+pdftk 的源代码包和二进制包可在 PDF Labs 找到。
+
+pdftk 的创建者 Sid Steward 也是 O'Reilly《PDF Hacks》一书的作者——该书汇集了处理 PDF 的各种工具与技巧。
+
+\section{基本 PDF 语法}
+一个 PDF 文件至少包含三种不同的语言：
+\begin{itemize}
+  \item \textbf{文档内容}（document content）：若干对象以及它们之间相互链接所形成的有向图。这些对象描述了文档的结构（页面、元数据、字体和资源）。
+  \item \textbf{页面内容}（page content）：使用一系列操作符来描述，用于在单个页面上放置文本与图形。
+  \item \textbf{文件结构}（file structure）：由文件头、文件尾和交叉引用表组成，帮助程序定位并读取文件的内容。
+\end{itemize}
+
+\subsection{文档内容}
+文档内容由对象构成，这些对象又（除其他外）由以下元素搭建而成：
+\begin{itemize}
+  \item 名称（Names），写作 \texttt{/Name}。
+  \item 整数（Integers），如 \texttt{50}。
+  \item 字符串（Strings），用括号引入，如 \texttt{(The Quick Brown Fox)}。
+  \item 对其他对象的引用（References），如 \texttt{2 0 R}，即对对象 2 的引用。
+  \item 对象的数组（Arrays，有序集合），如 \texttt{[50 30 /Fred]}，这是一个含三个元素的数组，依次为：\texttt{50}、\texttt{30} 和 \texttt{/Fred}。
+  \item 字典（Dictionaries，从名称到对象的无序映射），如 \texttt{<{}< /Three 3 /Five 5 >{}>}，它把 \texttt{/Three} 映射到 \texttt{3}，把 \texttt{/Five} 映射到 \texttt{5}。
+  \item 流（Streams），由一个字典和若干二进制数据组成。它们用于存储 PDF 图形操作符的流，以及图像和字体等其他二进制数据。
+\end{itemize}
+
+例如，下面是一个页面对象，它是一个包含若干条目的字典，每个条目都与一个名称相关联：
+
+\begin{lstlisting}[language=pdfsyntax]
+<< /Type /Page 
+   /MediaBox [0 0 612 792] 
+   /Resources 3 0 R 
+   /Parent 1 0 R 
+   /Contents [4 0 R] 
+>>
+\end{lstlisting}
+
+该字典包含五个条目：
+
+\begin{description}
+  \item[\texttt{/Type /Page}] 名称 \texttt{/Page} 与字典键 \texttt{/Type} 相关联。
+  \item[\texttt{/MediaBox [0 0 612 792]}] 由四个整数组成的数组 \texttt{[0 0 612 792]} 与字典键 \texttt{/MediaBox} 相关联。
+  \item[\texttt{/Resources 3 0 R}] 对象编号 \texttt{3} 与字典键 \texttt{/Resources} 相关联。
+  \item[\texttt{/Parent 1 0 R}] 对象编号 \texttt{1} 与字典键 \texttt{/Parent} 相关联。
+  \item[\texttt{/Contents [4 0 R]}] 由一个间接引用组成的单元素数组 \texttt{[4 0 R]} 与字典键 \texttt{/Contents} 相关联。
+\end{description}
+
+\subsection{页面内容}
+页面内容是一个操作符列表，每个操作符前有零个或多个操作数。下面是一系列操作符，用于以 36 磅选择 \texttt{/F0} 字体并在当前位置放置文本：
+
+\begin{lstlisting}[language=pdfsyntax]
+/F0 36.0 Tf
+(Hello, World!) Tj
+\end{lstlisting}
+
+这里，\texttt{Tf} 和 \texttt{Tj} 是操作符，而 \texttt{/F0}、\texttt{36.0} 和 \texttt{(Hello, World!)} 是操作数。可以看出，某些语法元素（例如名称和字符串）在用于页面内容和文档内容的两种语言之间是共享的。
+
+\subsection{文件结构}
+文件结构由以下部分组成：
+\begin{itemize}
+  \item 一个文件头，用于将该文件标识为 PDF 文档。
+  \item 一张交叉引用表，列出文档中每个对象的字节偏移量——这使得对象可以被任意访问，而不必按顺序读取。
+  \item 文件尾（trailer），包含交叉引用表的字节偏移量，其后是文件结束标记。
+\end{itemize}
+
+在编写示例文件时，文件结构的很多部分我们都会使用不完整的值，而依赖 pdftk 来补全细节。例如，让我们手工写出交叉引用表是不现实的。
+
+\subsection{文档结构}
+我们将要构建的示例差不多是有意义的最简单的 PDF 文件。然而，它需要的元素数量却出奇地多。除了上面描述的文件结构之外，一个最小的 PDF 文档还必须具备若干基本部分：
+\begin{itemize}
+  \item 文件尾字典（trailer dictionary），提供关于如何读取文件中其余对象的信息。
+  \item 文档目录（document catalog），即对象图的根。
+  \item 页树（page tree），枚举文档中的页面。
+  \item 至少一个页面。每个页面必须具有：
+    \begin{itemize}
+      \item 它的资源（resources），例如字体。
+      \item 它的页面内容（page content），包含在页面上绘制文本和图形的指令。
+    \end{itemize}
+\end{itemize}
+
+这种安排如图~\ref{fig:2-1} 所示。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.55\linewidth]{figures/ch02/fig-2-1-object-graph-for-hello-world-pdf-with-object-numbe.png}
+\caption{Hello, World! PDF 的对象图，对象编号（方括号内）来自示例~2-1}
+\label{fig:2-1}
+\end{figure}
+
+\section{构建各个组成部分}
+我们会把 PDF 数据输入到一个文本文件中。文本编辑器选择的行尾无关紧要（\texttt{<CR>}〔Unix 和 Mac OS X〕与 \texttt{<CR><LF>}〔Microsoft Windows〕都可以）。我们将省略一些信息（那些难以手工确定的数据），而依赖 pdftk 事后补全。我们将：
+\begin{itemize}
+  \item 使用简写的文件头。
+  \item 省略页面内容流的长度，这样就无需手工数字节数。
+  \item 省略几乎全部的交叉引用表。
+  \item 把交叉引用表的字节偏移量设为 \texttt{0}，同样是为了避免手工计数。
+\end{itemize}
+
+首先，我们按各部分在文件中出现的顺序逐一考察，然后把它们组合起来，运行 pdftk 生成一个合法的 PDF 文件。
+
+\subsection{文件头}
+文件头通常由两行组成。第一行将该文件标识为 PDF 并给出其版本号：
+
+\begin{lstlisting}[language=pdfsyntax]
+%PDF-1.0
+\end{lstlisting}
+
+即 PDF 1.0 版的文件头。第二行很难用文本编辑器输入，因为它含有不可打印字符。我们将让 pdftk 替我们完成。
+
+\subsection{主对象}
+接下来是文件的主体——对象。第一个是页面列表，它是一个链接到文档中各页面对象的字典。
+
+\begin{lstlisting}[language=pdfsyntax]
+1 0 obj <|对象 1|>
+<< /Type /Pages <|这是一个页面列表|>
+   /Count 1 <|共一页|>
+   /Kids [2 0 R] <|页面对象号列表，这里只有对象 2。|>
+>>
+endobj <|对象 1 结束|>
+\end{lstlisting}
+
+接下来是页面。它同样是一个字典，包含纸张尺寸、一个指回页面列表的间接引用，以及对图形内容和资源的引用。
+
+\begin{lstlisting}[language=pdfsyntax]
+2 0 obj
+<< /Type /Page <|这是一个页面|>
+   /MediaBox [0 0 612 792] <|纸张为 US Letter 纵向（612 点 × 792 点）|>
+   /Resources 3 0 R <|对对象 3 中资源的引用|>
+   /Parent 1 0 R <|向上指回父页面列表的引用|>
+   /Contents [4 0 R] <|图形内容位于对象 4 中|>
+>>
+endobj
+\end{lstlisting}
+
+现在来看资源。这里只有一个条目——字体字典；在我们的示例中它只含一个字体，我们将用它来在页面上书写一些文本。
+
+\begin{lstlisting}[language=pdfsyntax]
+3 0 obj
+<< /Font <|字体字典|>
+     << /F0 <|只有一个字体，名为 /F0|>
+          << /Type /Font <|以下三行引用内置字体 Times Italic|>
+             /BaseFont /Times-Italic
+             /Subtype /Type1 >>
+     >>
+>>
+endobj
+\end{lstlisting}
+
+\subsection{图形内容}
+页面内容流包含一系列操作符，用于在页面上放置文本和图形。它由页面字典中的 \texttt{/Contents} 条目所链接。
+
+一个流对象由一个字典和随后的原始数据流组成，其中包含一系列 PDF 操作数和操作符。通常，它会被压缩以减小文件体积，但我们打算手工输入，因此不作压缩。我们还必须以字节为单位指定流的长度——pdftk 会替我们在流字典中加入所需的 \texttt{/Length} 条目。
+
+\begin{lstlisting}[language=pdfsyntax]
+4 0 obj <|页面内容流|>
+<< >>
+stream <|流开始|>
+1. 0. 0. 1. 50. 700. cm <|定位到 (50, 700)|>
+BT <|开始文本块|>
+  /F0 36. Tf <|选择 /F0 字体，36 磅|>
+  (Hello, World!) Tj <|放置文本字符串|>
+ET <|结束文本块|>
+endstream <|流结束|>
+endobj
+\end{lstlisting}
+
+这些图形操作符流在页面上的结果如图~\ref{fig:2-2} 所示。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.45\linewidth]{figures/ch02/fig-2-2-the-result-of-our-graphics-operations.png}
+\caption{我们的图形操作符在页面上的结果}
+\label{fig:2-2}
+\end{figure}
+
+\subsection{文档目录、交叉引用表与文件尾}
+文件的最后一部分以文档目录开始，它是对象图的根对象。其后是交叉引用表，给出文件中每个对象的字节偏移量。我们将让 pdftk 替我们补全。最后还有两行：一行给出交叉引用表起始处的字节偏移量（我们写 \texttt{0}，pdftk 会替我们替换）。最后是文件结束标记 \texttt{\%\%EOF}。
+
+\begin{lstlisting}[language=pdfsyntax]
+5 0 obj
+<< /Type /Catalog <|文档目录|>
+   /Pages 1 0 R <|对页面列表的引用|>
+>>
+endobj
+xref <|交叉引用表开始，我们已省略|>
+0 6
+trailer
+<< /Size 6 <|交叉引用表中的行数（对象数加一）|>
+   /Root 5 0 R <|对文档目录的引用|>
+>>
+startxref
+0 <|交叉引用表起始处的字节偏移量，我们设为 0|>
+%%EOF
+\end{lstlisting}
+
+\noindent\texttt{\%\%EOF} 是文件结束标记。现在我们可以把这些片段组合起来了。
+
+\section{把它们组合起来}
+该文件的源代码（示例~2-1）可在本书的在线资源中找到，你也可以自己输入。把它另存为 \texttt{hello-broken.pdf}。
+
+\begin{lstlisting}[language=pdfsyntax,caption={不合法的 hello-broken.pdf，适合手工创建}]
+%PDF-1.0
+1 0 obj
+<< /Type /Pages
+   /Count 1
+   /Kids [2 0 R]
+>>
+endobj
+2 0 obj
+<< /Type /Page
+   /MediaBox [0 0 612 792]
+   /Resources 3 0 R
+   /Parent 1 0 R
+   /Contents [4 0 R]
+>>
+endobj
+3 0 obj
+<< /Font
+     << /F0
+          << /Type /Font
+             /BaseFont /Times-Italic
+             /Subtype /Type1 >>
+     >>
+>>
+endobj
+4 0 obj
+<< >>
+stream
+1. 0. 0. 1. 50. 700. cm
+BT
+  /F0 36. Tf
+  (Hello, World!) Tj
+ET
+endstream
+endobj
+5 0 obj
+<< /Type /Catalog
+   /Pages 1 0 R
+>>
+endobj
+xref
+0 6
+trailer
+<< /Size 6
+   /Root 5 0 R
+>>
+startxref
+0
+%%EOF
+\end{lstlisting}
+
+就目前而言，\texttt{hello-broken.pdf} 还不是一个合法的 PDF 文件，即便是 Adobe Reader（它对格式错误的文件相当宽容）也应付不了它。
+
+我们可以使用免费的 pdftk 工具为 \texttt{hello-broken.pdf} 补上缺失的细节，并把输出写入 \texttt{hello.pdf}：
+
+\begin{lstlisting}
+pdftk hello-broken.pdf output hello.pdf
+\end{lstlisting}
+
+pdftk 读取该文件及其对象，为我们所写那些缺失或不正确的部分计算出正确的数据，并生成示例~2-2 所示的合法文件。注意，部分语法的间距与格式已被改动——每个 PDF 生产者在此都会做出略微不同的选择。
+
+\begin{lstlisting}[language=pdfsyntax,caption={由 pdftk 修补完成的合法 PDF 文件 hello.pdf}]
+%PDF-1.0
+%âãÏÓ
+1 0 obj
+<<
+/Kids [2 0 R]
+/Count 1
+/Type /Pages
+>>
+endobj
+2 0 obj
+<<
+/Rotate 0
+/Parent 1 0 R
+/Resources 3 0 R
+/MediaBox [0 0 612 792]
+/Contents [4 0 R]
+/Type /Page
+>>
+endobj
+3 0 obj
+<<
+/Font
+<<
+/F0
+<<
+/BaseFont /Times-Italic
+/Subtype /Type1
+/Type /Font
+>>
+>>
+>>
+endobj
+4 0 obj
+<<
+/Length 65
+>>
+stream
+1. 0. 0. 1. 50. 700. cm
+BT
+  /F0 36. Tf
+  (Hello, World!) Tj
+ET
+endstream
+endobj
+5 0 obj
+<<
+/Pages 1 0 R
+/Type /Catalog
+>>
+endobj
+xref
+0 6
+0000000000 65535 f
+0000000015 00000 n
+0000000074 00000 n
+0000000192 00000 n
+0000000291 00000 n
+0000000409 00000 n
+trailer
+<<
+/Root 5 0 R
+/Size 6
+>>
+startxref
+459
+%%EOF
+\end{lstlisting}
+
+PDF 文件头中加入了一些不可打印字符——这能确保文件被（例如 FTP 这类文件传输程序）识别为二进制（而非文本）。流的长度（字节数）已被填入。交叉引用表已填入文件中每个对象的字节偏移量。交叉引用表起始处的字节偏移量已被填入。
+
+现在可以把该文件加载到 PDF 阅读器中了。其在 Microsoft Windows 上的 Acrobat Reader 中的结果如图~\ref{fig:2-3} 所示。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.5\linewidth]{figures/ch02/fig-2-3-hello-world-pdf-viewed-in-the-free-adobe-reader-on.png}
+\caption{在 Microsoft Windows 上用免费的 Adobe Reader 查看的 Hello, World! PDF}
+\label{fig:2-3}
+\end{figure}
+
+\section{小结}
+我们已经看到如何借助 pdftk 从零开始构建一个简单的 PDF 文件，并考察了构成 PDF 文档的一些基本语法。
+
+你也可以用文本编辑器查看已有的 PDF 文件。然而，其中一些数据（例如构成页面内容的图形操作符）很可能已被压缩，因而无法阅读。可以使用 pdftk 命令对这些部分解压以便阅读——参见第~\ref{ch:working-with-pdftk}~章的「压缩」一节。
+
+在后续章节中，我们将较为详细地考察一个典型 PDF 文件的各个组成部分，以及程序是如何读取、写入和编辑 PDF 文件的。在每个阶段，都有机会通过修改和扩展本章构建的示例来构建新的示例文件。

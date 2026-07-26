@@ -1,0 +1,52 @@
+# LaTeX 构建产物（输出目录与中间文件）
+build/
+*.pdf
+!source/*.pdf
+!figures/**/*.pdf
+
+# latexmk / 各引擎中间文件
+*.aux
+*.log
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.synctex(busy)
+*.out
+*.toc
+*.lof
+*.lot
+*.bbl
+*.blg
+*.idx
+*.ilg
+*.ind
+*.xdv
+*.dvi
+*.nav
+*.snm
+*.vrb
+*.bcf
+*.run.xml
+*.blg
+*.acn
+*.acr
+*.alg
+*.glg
+*.gls
+*.glsdefs
+
+# 编辑器与系统文件
+.DS_Store
+Thumbs.db
+*~
+*.swp
+*.swo
+.vscode/
+.idea/
+
+# Python（辅助脚本缓存）
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/

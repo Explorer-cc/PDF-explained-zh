@@ -1,0 +1,77 @@
+% ============================================================
+%  《PDF 解析》(PDF Explained) 中文版 — 共用导言区
+%  引擎: xelatex   中文: ctex (fontset=fandol)
+%  本文件只放宏包与样式; \documentclass 与 \begin{document} 在 main.tex
+% ============================================================
+
+% --- 页面版式 ---
+\usepackage{geometry}
+\geometry{a4paper, top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm}
+\linespread{1.15}
+
+% --- 图形与颜色 ---
+\usepackage{graphicx}
+\usepackage{xcolor}
+
+% --- 列表与表格 ---
+\usepackage{enumitem}
+\setlist{nosep, leftmargin=*}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{array}
+
+% --- 代码清单: PDF 语法高亮 ---
+\usepackage{listings}
+\definecolor{codebg}{rgb}{0.96,0.96,0.96}
+\definecolor{codekw}{rgb}{0.10,0.35,0.70}
+\definecolor{codestr}{rgb}{0.50,0.25,0.10}
+\lstdefinelanguage{pdfsyntax}{
+  morekeywords={stream,endstream,obj,endobj,xref,trailer,startxref,true,false,null,BT,ET,Tf,Tj,TJ,Td,TD,Tm,T*,TL,Tc,Tw,Tz,Th,Tr,Ts,q,Q,cm,m,l,c,re,h,S,f,f*,B,B*,s,n,W,W*,rg,g,k,RG,G,K,cs,sc,scn,CS,SC,SCN,w,J,j,M,d,ri,i,gs,Do,bi,ID,EI},
+  sensitive=true,
+  morecomment=[l]{\%},
+}
+\lstset{
+  basicstyle=\ttfamily\small,
+  backgroundcolor=\color{codebg},
+  keywordstyle=\color{codekw}\bfseries,
+  stringstyle=\color{codestr},
+  commentstyle=\color{gray}\itshape,
+  showstringspaces=false,
+  breaklines=true,
+  breakatwhitespace=false,
+  frame=single,
+  framerule=0pt,
+  framesep=4pt,
+  aboveskip=8pt,
+  belowskip=8pt,
+  xleftmargin=6pt,
+  xrightmargin=6pt,
+  columns=fullflexible,
+  keepspaces=true,
+  escapeinside={<|}{|>},
+}
+
+% --- 图注 ---
+\usepackage{caption}
+\captionsetup{font=small, labelfont=bf, labelsep=quad}
+\captionsetup[figure]{name=图}
+
+% --- 悬挂缩进段落(正文), 首行缩进 ---
+\setlength{\parindent}{2em}
+\setlength{\parskip}{2pt plus 1pt}
+
+% --- 章节标题样式 ---
+\usepackage{titlesec}
+\titleformat{\chapter}[display]{\Huge\bfseries\filcenter}{\chaptername\ \thechapter}{14pt}{\Huge}
+
+% --- 超链接与 PDF 书签(最后加载) ---
+\usepackage{hyperref}
+\hypersetup{
+  colorlinks=true,
+  linkcolor=black,
+  urlcolor=blue!55!black,
+  citecolor=black,
+  bookmarksnumbered=true,
+  pdftitle={PDF 解析},
+  pdfauthor={John Whitington},
+}

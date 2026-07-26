@@ -1,0 +1,2 @@
+Figure 2-2. The result of our graphics operators on the page
+Building the Elements | 19

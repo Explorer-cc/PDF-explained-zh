@@ -1,0 +1,43 @@
+% ============================================================
+%  《PDF 解析》(PDF Explained) 中文版 — 主文件
+%  构建: latexmk -xelatex -outdir=build main.tex
+% ============================================================
+\documentclass[11pt,a4paper,openany]{book}
+\usepackage[UTF8,fontset=fandol]{ctex}
+\usepackage[osf,tt=false]{libertine}
+\input{preamble}
+
+\title{PDF 解析}
+\author{John Whitington}
+\date{}
+
+\begin{document}
+
+% ==================== 前置内容 ====================
+\frontmatter
+\input{frontmatter/titlepage}
+\input{frontmatter/copyright}
+\input{frontmatter/preface}
+
+\cleardoublepage
+\phantomsection
+\addcontentsline{toc}{chapter}{\contentsname}
+\tableofcontents
+
+% ==================== 正文 ====================
+\mainmatter
+\input{chapters/ch01-introduction}
+\input{chapters/ch02-building-simple-pdf}
+\input{chapters/ch03-file-structure}
+\input{chapters/ch04-document-structure}
+\input{chapters/ch05-graphics}
+\input{chapters/ch06-text-and-fonts}
+\input{chapters/ch07-metadata-navigation}
+\input{chapters/ch08-encrypted-documents}
+\input{chapters/ch09-working-with-pdftk}
+\input{chapters/ch10-pdf-software}
+
+% ==================== 后置(索引等, 暂略) ====================
+\backmatter
+
+\end{document}

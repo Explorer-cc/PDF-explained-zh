@@ -1,0 +1,433 @@
+% 第 6 章 文本与字体 (Text and Fonts) — 逐字翻译自原书 p.73–87
+\chapter{文本与字体}
+\label{ch:text-and-fonts}
+
+在上一章中，我们看到了如何通过引用操作数和一个基于栈的图形状态，用一系列图形操作符在页面上绘制内容。在本章中，我们考察用于从字体中选择字符并把它们打印到页面上的操作符和状态。然后，我们了解字体及其度量是如何定义并嵌入到 PDF 文档中的。最后，我们讨论从文档中提取通用文本这一复杂任务。
+
+\section{PDF 中的文本与字体}
+我们本可以定义一种页面描述语言，其中完全不做任何文本布局，只提供纯文本以及若干待即时填充的框和栏，就像桌面出版软件那样。反过来，我们也可以定义一种根本没有字体或文本可言的页面描述语言，只是在生成文档时（例如在文字处理软件中布局后）把文本转换为轮廓形状。
+
+PDF 采取了折中——保留了字体和较小尺度文本布局的概念，但较大尺度的段落布局必须事先完成。这有以下优点：
+\begin{itemize}
+  \item 对布局的完全控制，因为大规模布局（段落、换行）是生成 PDF 的程序的工作。文档会如预期那样呈现。
+  \item 支持可预测的小尺度文本布局，例如具有固定字符间距的字符串，从而无需显式给出每个字符的位置。
+  \item 把字体用作字形库以节省空间，并简单纳入已有字体文件，把兼容性与可移植性问题降到最低。
+  \item 保留原始字符和某些布局元素，因此通常可以复制粘贴和提取文本。
+\end{itemize}
+
+\section{文本状态}
+文本状态参数及其修改操作符总结在表~\ref{tab:textstate} 中。
+
+\begin{longtable}{@{}p{0.09\linewidth}p{0.11\linewidth}p{0.13\linewidth}p{0.51\linewidth}p{0.11\linewidth}@{}}
+\caption{文本状态参数及其操作符}\label{tab:textstate}\\
+\toprule
+参数 & 含义 & 操作数 & 操作符的行为 & 初始值 \\
+\midrule
+\endfirsthead
+\caption[]{文本状态参数及其操作符（续）}\\
+\toprule
+参数 & 含义 & 操作数 & 操作符的行为 & 初始值 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{Tc} & 字符间距 & charSpace & \texttt{Tc} 把字符间距设为 charSpace，以未缩放的文本空间单位表示。 & 0 \\
+\texttt{Tw} & 词间距 & wordSpace & \texttt{Tw} 把词间距设为 wordSpace，以未缩放的文本单位表示。 & 0 \\
+\texttt{Th} & 水平间距 & scale & \texttt{Tz} 把水平缩放设为 (scale / 100)。 & 100（正常间距） \\
+\texttt{Tl} & 行距 & leading & \texttt{TL} 把文本行距设为 leading，以未缩放的文本空间单位表示。 & 0 \\
+\texttt{Tf, Tfs} & 字体、字号 & font, size & \texttt{Tf} 以 size 磅选择字体 font。 & 无。必须指定。 \\
+\texttt{Tmode} & 渲染模式 & render & \texttt{Tr} 把文本渲染模式设为 render（一个整数）。 & 0 \\
+\texttt{Trise} & 升降 & rise & \texttt{Ts} 把文本升降设为 rise，以未缩放的文本空间单位表示。 & 0 \\
+\end{longtable}
+
+我们在「文本空间与文本定位」一节讨论「未缩放的文本空间单位」一语。文本状态与图形状态一同存储，并用上述操作符操纵。当前文本状态受栈操作符 \texttt{q} 和 \texttt{Q} 影响，一如图形状态。
+
+\section{打印文本}
+在页面上打印文本需要：
+\begin{enumerate}
+  \item 选择一种字体。
+  \item 选择位置、大小和方向。
+  \item 选择间距、颜色、文本渲染模式及其他参数。
+  \item 从字体中选择字符，并在页面上显示它们。
+\end{enumerate}
+
+\subsection{文本段}
+\texttt{BT}（开始文本）和 \texttt{ET}（结束文本）操作符构成文本段两端的括号。在页面内容流中显示文本的操作符只能出现在 \texttt{BT} 和 \texttt{ET} 之间。然而，改变文本状态的操作符不受此限制。文本段也可以包含改变一般图形状态的其他操作符。
+
+作为例子，我们回到第~\ref{ch:building-simple-pdf}~章的「Hello, World!」文件：
+\begin{lstlisting}[language=pdfsyntax]
+1. 0. 0. 1. 50. 700. cm <|定位到 (50, 700)|>
+BT <|开始文本块|>
+  /F0 36. Tf <|选择 /F0 字体，36 磅|>
+  (Hello, World!) Tj <|放置文本字符串|>
+ET <|结束文本块|>
+\end{lstlisting}
+这里我们用 \texttt{Tf} 操作符配合字体名和字号来选择字体，用 \texttt{Tj} 操作符显示一个文本字符串，并依赖图形操作符 \texttt{cm} 来定位文本。现在，我们将讨论改变文本位置的其他方法。
+
+\subsection{文本空间与文本定位}
+文本空间是定义文本的坐标系。从这一文本空间到用户空间（再照例到设备空间）的变换决定了文本被放置在页面上的位置。文本串中第一个字形的原点被放在文本空间的原点。
+
+要考虑两个矩阵：
+\begin{itemize}
+  \item 文本矩阵（text matrix），定义下一个字形的当前变换。它由文本定位和文本显示操作符改变。
+  \item 文本行矩阵（text line matrix），即当前行开始时文本矩阵的状态。因此，各行文本可以通过使用一个「移到下一行」的操作符在垂直方向上对齐，而无需手工记录行首的位置。
+\end{itemize}
+这两个矩阵不会在文本段之间持久存在，而是在每个文本段开始时重置为单位矩阵。连同字号、水平缩放和文本升降一起，这两个矩阵定义了从文本空间到用户空间的变换。
+
+修改文本位置的操作符总结在表~\ref{tab:textpos} 中。
+
+\begin{longtable}{@{}p{0.14\linewidth}p{0.12\linewidth}p{0.66\linewidth}@{}}
+\caption{文本定位操作符}\label{tab:textpos}\\
+\toprule
+操作数 & 操作符 & 功能 \\
+\midrule
+\endfirsthead
+\caption[]{文本定位操作符（续）}\\
+\toprule
+操作数 & 操作符 & 功能 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+x, y & \texttt{Td} & 把文本位置移到下一行，偏移 (x, y)。参数以未缩放的文本空间单位表示。 \\
+x, y & \texttt{TD} & 把文本位置移到下一行，偏移 (x, y)。把行距设为 $-y$。参数以未缩放的文本空间单位表示。 \\
+- & \texttt{T*} & 把文本位置移到下一行。等价于序列 \texttt{0 leading Td}（其中 leading 是当前文本行距）。 \\
+a,b,c,d,e,f & \texttt{Tm} & 把文本矩阵和文本行矩阵设为 \texttt{[a b 0 c d 0 e f 1]}。与图形矩阵操作符 \texttt{cm} 不同，该矩阵替换当前矩阵，而非与之复合。 \\
+\end{longtable}
+
+\subsection{显示文本}
+\texttt{Tj} 操作符在当前位置显示文本。它与我们已经见过的文本定位操作符组合起来就足够了。然而，为方便和简明起见，还提供了另外三个操作符（\texttt{'}、\texttt{''} 和 \texttt{TJ}），它们是常见的「显示文本 + 文本定位」组合的快捷方式。显示文本的操作符总结在表~\ref{tab:textshow} 中。
+
+\begin{longtable}{@{}p{0.22\linewidth}p{0.12\linewidth}p{0.58\linewidth}@{}}
+\caption{显示文本的操作符}\label{tab:textshow}\\
+\toprule
+操作数 & 操作符 & 功能 \\
+\midrule
+\endfirsthead
+\caption[]{显示文本的操作符（续）}\\
+\toprule
+操作数 & 操作符 & 功能 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+string & \texttt{Tj} & 在当前位置显示 string。 \\
+string & \texttt{'} & 考虑行距和文本矩阵移到下一行，并在新位置显示 string。等价于使用 \texttt{T*} 后再 \texttt{Tj}。 \\
+wordspace, charspace, string & \texttt{''} & 把词间距设为 wordspace、字符间距设为 charspace，考虑行距和文本矩阵移到下一行，并在新位置显示 string。等价于序列 \texttt{wordspace Tw charspace Tc string '}。 \\
+array & \texttt{TJ} & 该操作符允许在显示文本串时对各字形位置进行调整（例如字距调整）。数组以任意组合包含字符串和数字。字符串条目照常显示；数字条目通过减去该量（以千分之一文本空间单位表示）来水平调整文本矩阵。 \\
+\end{longtable}
+
+我们现在用标准字体和基于 Latin-1 的 PDFDocEncoding 走一些显示文本的例子，以求简便。一如既往，这些示例可在在线资源中找到。
+
+\subsubsection*{字符与词间距}
+这是我们的第一个示例，用各种操作符显示几行文本。结果如图~\ref{fig:6-1} 所示：
+\begin{lstlisting}[language=pdfsyntax]
+BT
+/F0 36 Tf
+1 0 0 1 120 350 Tm
+50 TL
+(Character and Word Spacing) Tj T*
+3 Tc
+(Character and Word Spacing) Tj T*
+10 Tw
+(Character and Word Spacing) Tj
+ET
+\end{lstlisting}
+在本例中我们：
+\begin{enumerate}
+  \item 用 \texttt{Tf} 以 36 磅选择字体 \texttt{/F0}。
+  \item 用 \texttt{Tm} 把文本位置设为 $(120, 350)$。
+  \item 用 \texttt{TL} 把行距设为 50 磅。
+  \item 用 \texttt{Tj} 显示一个字符串，并用 \texttt{T*} 移到下一行。
+  \item 把字符间距设为 3 磅，再次绘制该字符串。
+  \item 把词间距设为 10 磅，第三次绘制该字符串。
+\end{enumerate}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch06/fig-6-1-character-and-word-spacing.png}
+\caption{字符与词间距}
+\label{fig:6-1}
+\end{figure}
+
+\subsubsection*{文本变换}
+在本例中，我们展示文本变换如何与图形变换结合，以确保文本定位操作（例如移到下一行）即便在整个文本段被变换时也能正常工作。结果见图~\ref{fig:6-2}：
+\begin{lstlisting}[language=pdfsyntax]
+0.96 0.25 -0.25 0.96 0 0 cm
+BT
+/F0 48 Tf
+48 TL
+1 0 0 1 270 240 Tm
+(Text and graphics) Tj T*
+(transforms combined) Tj T*
+(with newlines) Tj
+ET
+\end{lstlisting}
+这里我们：
+\begin{enumerate}
+  \item 用 \texttt{cm} 设置图形矩阵绕原点逆时针旋转。
+  \item 用 \texttt{Tf} 和 \texttt{TL} 选择字体并设置行距。
+  \item 用 \texttt{Tm} 设置文本矩阵，把起点偏移 $(270, 240)$。
+  \item 用 \texttt{Tj} 和 \texttt{T*} 写了三行。
+\end{enumerate}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch06/fig-6-2-text-transforms.png}
+\caption{文本变换}
+\label{fig:6-2}
+\end{figure}
+
+\subsubsection*{文本升降}
+\texttt{Ts} 操作符可用于调整文本的垂直位置：
+\begin{lstlisting}[language=pdfsyntax]
+BT
+/F0 72 Tf
+1 0 0 1 140 290 Tm
+(Text) Tj
+20 Ts
+(Up) Tj
+0 Ts
+(and) Tj
+-20 Ts
+(Down) Tj
+ET
+\end{lstlisting}
+结果见图~\ref{fig:6-3}。这是我们第一次在不另起新行的情况下使用多个 \texttt{Tj} 操作符。注意，\texttt{Tj} 操作符在显示文本后，会把文本位置设到刚刚绘制的字符串的末尾。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch06/fig-6-3-superscripting-and-subscripting-with-the-text-rise.png}
+\caption{用文本升降操作符实现上标和下标}
+\label{fig:6-3}
+\end{figure}
+
+\subsubsection*{字距调整与字形调整}
+\texttt{TJ} 操作符是 \texttt{Tj} 的替代，用于绘制带有水平字形调整的字符串。这类调整通常出现在文本于文字处理软件或排版软件中布局之时，尤其是在内容两端对齐的情况下。\texttt{TJ} 操作符是一种编码此类信息的便捷方式，无需为每一行文本使用几十个操作符：
+\begin{lstlisting}[language=pdfsyntax]
+BT
+/F0 72 Tf
+90 TL
+1 0 0 1 240 330 Tm
+[(PJ WAYNE)] TJ T*
+[(P)150(J )(W)150(A)80(YN)20(E)] TJ
+ET
+\end{lstlisting}
+我们这里用了两次 \texttt{TJ}：一次照常显示文本，第二次在传给 \texttt{TJ} 的数组中加入了手工字距。结果见图~\ref{fig:6-4}。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch06/fig-6-4-kerned-text.png}
+\caption{带字距调整的文本}
+\label{fig:6-4}
+\end{figure}
+
+\subsubsection*{文本渲染模式}
+文本有七种渲染模式，由 \texttt{Tr} 操作符设置。其中四种用于把文本设为裁剪路径，一种用于书写不可见文本，我们这里不考虑它们。其余三种（模式 0、1、2）分别用于填充、描边以及先填充后描边。颜色的设置方式与绘制形状时相同：
+\begin{lstlisting}[language=pdfsyntax]
+0.5 g
+BT
+/F0 72 Tf
+1 0 0 1 160 380 Tm
+90 TL
+(Text Mode Zero) Tj T*
+1 Tr
+(Text Mode One) Tj T*
+2 Tr
+(Text Mode Two) Tj
+ET
+\end{lstlisting}
+结果见图~\ref{fig:6-5}。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch06/fig-6-5-the-simple-text-rendering-modes.png}
+\caption{简单的文本渲染模式}
+\label{fig:6-5}
+\end{figure}
+
+\section{定义与嵌入字体}
+字体是某一特定字符集的一组字形（字符形状）的集合。在 PDF 中，一个字体由一个字体字典（定义度量、字符集和编码，即文本串中的字符码到字体中字符的映射）连同字体程序（即实际的字体文件，格式多样：Type 1、TrueType 等）组成。
+
+\subsection{PDF 中的字体类型}
+PDF 允许使用主要的流行字体格式，以及 Type 3 字体——后者通过直接用一组 PDF 图形操作符定义字符形状，允许对任何其他字体类型（例如旧式位图字体）编码。
+
+\subsubsection*{Type 1 字体}
+在字体字典中以字体类型 \texttt{/Type1} 引入。Type 1 是 Adobe 的一种字体格式，最初用于 PostScript。标准 14 种字体被定义为 Type 1 字体。多主控（Multiple Master）Type 1 字体（\texttt{/MMType1}）是 Type 1 的扩展，允许从一组轮廓自动生成多种字体风格。
+
+\subsubsection*{TrueType 字体}
+在字体字典中以字体类型 \texttt{/TrueType} 引入。基于 Apple 的 TrueType 字体格式（在 Microsoft Windows 中也常用）。
+
+\subsubsection*{Type 3 字体}
+以字体类型 \texttt{/Type3} 引入。这些字体由 PDF 图形操作符流组成。这意味着它们可以包含颜色和着色，因而更灵活，但没有用于在小字号下清晰显示的提示（hinting）机制。常用于模拟其他字体格式（例如位图字体）。
+
+\subsubsection*{CID 字体}
+这些是复合字体，旨在支持多字节字符集（即一个字体含巨量字形的情形，例如中文）。本书不讨论它们。
+
+\subsection{Type 1 字体}
+我们将以 Type 1 字体为例。表~\ref{tab:type1font} 总结了 Type 1 字体字典中的条目。
+
+\begin{longtable}{@{}p{0.18\linewidth}p{0.20\linewidth}p{0.54\linewidth}@{}}
+\caption{Type 1 字体字典（*表示必需条目，**表示除标准 14 种字体外必需）}\label{tab:type1font}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endfirsthead
+\caption[]{Type 1 字体字典（续）}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{/Type*} & 名称 & 必须为 \texttt{/Font}。 \\
+\texttt{/Subtype*} & 名称 & 必须为 \texttt{/Type1}。 \\
+\texttt{/BaseFont*} & 名称 & 该字体的 PostScript 名称。 \\
+\texttt{/FirstChar**} & 整数 & \texttt{/Widths} 数组中的第一个码。 \\
+\texttt{/LastChar**} & 整数 & \texttt{/Widths} 数组中的最后一个码。 \\
+\texttt{/Widths**} & 整数数组 & 长度为 (\texttt{/LastChar} - \texttt{/FirstChar} + 1) 的数组，以千分之一文本空间单位给出这些字符的字形宽度。 \\
+\texttt{/FontDescriptor**} & 对字典的间接引用 & 一个字体描述符字典，给出字体的度量（字形宽度除外）。 \\
+\texttt{/Encoding} & 名称或字典 & 字体的字符编码，例如 \texttt{/MacRomanEncoding} 或 \texttt{/WinAnsiEncoding}。更复杂的编码由字典描述。 \\
+\texttt{/ToUnicode} & 流 & 一个流，包含用于提取文本内容的指令。见「从文档中提取文本」一节。 \\
+\end{longtable}
+
+PDF 中有 14 种标准 Type 1 字体。这些字体的度量和轮廓（或合适的替代字体）必须在任何 PDF 应用程序中可用。然而如今，Adobe 建议所有字体都完整嵌入，即便是这些字体也不例外。标准字体是：Times-Roman、Times-Bold、Times-Italic、Times-BoldItalic、Helvetica、Helvetica-Bold、Helvetica-Oblique、Helvetica-BoldOblique、Courier、Courier-Bold、Courier-Oblique、Courier-BoldOblique、Symbol、ZapfDingbats。
+
+例如，下面是一个简单的 Type 1 字体：
+\begin{lstlisting}[language=pdfsyntax]
+1 0 obj
+<< /Type /Font
+   /Subtype /Type1
+   /BaseFont /Times-Roman
+   /FirstChar 0
+   /LastChar 255
+   /Widths [ 255 255 255 255 ... 744 268 380 380 380 380 380 380 380 380 380 380 ]
+   /FontDescriptor 2 0 R
+   /Encoding /WinAnsiEncoding
+>>
+\end{lstlisting}
+此处的省略号 \texttt{...} 是我们省略的内容，并非 PDF 语言的一部分。我们后文讨论 \texttt{/FontDescriptor} 和 \texttt{/Encoding} 条目。\texttt{/Widths} 数组以千分之一文本空间单位给出该字体 256 个字符各自的宽度。
+
+\subsection{字体编码}
+字体编码描述字符码（内容流所用字符串中的字符）与字体中字形描述之间的映射。字体程序有自己内置的编码，但 PDF 字体可以更改编码，例如以 Microsoft Windows 编码使用 Macintosh 字体，或用单字节编码从一个多于 256 个字形的字体中选择至多 256 个字符（例如字符变体或连字）。
+
+最简单的 \texttt{/Encoding} 条目只是某个标准编码的名称，它们定义于 PDF 标准的附录 D。更复杂的编码通过用字典而非名称作为编码来定义。该字典中的条目总结在表~\ref{tab:encoding} 中。
+
+\begin{longtable}{@{}p{0.16\linewidth}p{0.22\linewidth}p{0.54\linewidth}@{}}
+\caption{编码字典中的条目}\label{tab:encoding}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endfirsthead
+\caption[]{编码字典中的条目（续）}\\
+\toprule
+键 & 值类型 & 值 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{/Type} & 名称 & 必须为 \texttt{/Encoding}。 \\
+\texttt{/BaseEncoding} & 名称 & 基础编码，\texttt{/Differences} 条目据此定义差异。它是预定义编码 \texttt{/MacRomanEncoding}、\texttt{/MacExpertEncoding} 或 \texttt{/WinAnsiEncoding} 之一。若缺此条目，差异相对于字体文件的内置编码。 \\
+\texttt{/Differences} & 整数和名称的数组 & 定义相对于基础编码的差异。含零段或多段，每段以一个数字 $n$ 开头，后跟字符 $n$、$n+1$、$n+2$ 等的字形名。例如 \texttt{[6 /endash /emdash 34 /space]} 把 6 映射为 \texttt{/endash}、7 映射为 \texttt{/emdash}、34 映射为 \texttt{/space}。 \\
+\end{longtable}
+
+在示例~6-1 中，该字体有一个编码，它通过把字符 1 替换为字符 \texttt{/bullet}（项目符号）来定义相对于字体内置编码的差异。这意味着 PDF 阅读器可以正确地剪切和粘贴文本，因为它现在知道字符码 1 是一个项目符号（像 \texttt{/bullet} 这样的名称在 Adobe 字形表（Adobe Glyph List）中预定义）。这对 PDF 的显示没有影响。
+
+\begin{lstlisting}[language=pdfsyntax,caption={一个字体编码，用于添加了项目符号的字体（示例~6-1）}]
+25 0 obj
+<< /Type /Font
+   /Subtype /Type1
+   /Encoding 23 0 R <|对编码字典的引用。|>
+   /BaseFont /Symbol
+   /ToUnicode 24 0 R <|转换为 Unicode 的指令。|>
+>>
+endobj
+23 0 obj <|编码字典|>
+<< /Type /Encoding
+   /BaseEncoding /WinAnsiEncoding <|基础编码。|>
+   /Differences [ 1 /bullet ] <|差异|>
+>>
+endobj
+\end{lstlisting}
+
+\subsection{嵌入字体}
+创建 PDF 文件时，必须嵌入字体，以便字形描述和编码对显示 PDF 或以其他方式处理它的程序可用。要嵌入字体：
+\begin{enumerate}
+  \item 从字体文件中提取各种细节——这一过程因具体字体格式而异。这些细节（度量、编码等）用于填写字体字典、字体度量和字体编码字典。
+  \item 如果字体格式允许，现在可以把这些细节从该字体文件中剥离，只留下字形描述——所有这些信息现在都在字体字典中了。这减小了嵌入字体的大小。
+  \item 该字体可以被取子集（subset），移除整个字形描述，把字体文件缩减为只持有实际使用的字符。例如，一个只用于文档标题的字体可能实际只用到十个字符。视字体格式而定，可能必须更改编码，把所有这些字符放到字体中前几个字符位置，使它们编号为 1、2、3……。取子集的字体可由一个由六个大写字母后跟一个 + 组成的前缀来识别，例如 \texttt{RTFGRF+}。这个唯一代码在创建子集时生成，用以区分不同的子集。
+\end{enumerate}
+
+一个嵌入字体的例子见示例~6-2。
+
+\begin{lstlisting}[language=pdfsyntax,caption={一个嵌入的字体，包含编码和字体描述符（示例~6-2）}]
+9 0 obj
+<</Type /Font
+   /Subtype /TrueType <|它是一个 TrueType 字体|>
+   /BaseFont /GCCBBY+TT8Et00 <|字体为 TT8Et00。GCCBBY+ 前缀标识它为子集字体。|>
+   /FontDescriptor 8 0 R
+   /FirstChar 1 <|该字体有 41 个字符。|>
+   /LastChar 41
+   /Widths
+     [603 603 603 603 603 603 603 603 603 603 603 603 603 603 <|宽度。它是一个等宽字体。|>
+      603 603 603 603 603 603 603 603 603 603 603 603 603 603
+      603 603 603 603 603 603 603 603 603 603 603 603 603]
+   /Encoding 14 0 R
+>>
+14 0 obj <|字体编码。|>
+<< /Type /Encoding
+   /BaseEncoding /WinAnsiEncoding <|基础编码|>
+   /Differences <|差异。本例中，它是一个子集字体，字符从位置 1 开始。|>
+     [1 /w /i /d /g /e /t /s /T /h /space /r /u /l /a /x /bracketleft
+      /underscore /J /o /n /S /m /quotesingle /A /p /c /bracketright
+      /one /colon /braceleft /b /k /braceright /v /period /parenleft
+      /two /parenright /asterisk /y /P]
+>>
+endobj
+8 0 obj <|字体描述符，给出其余度量。|>
+<< /Type /FontDescriptor
+   /FontName /GCCBBY+TT8Et00
+   /FontBBox [0 -205 602 770]
+   /Flags 4
+   /Ascent 770
+   /CapHeight 770
+   /Descent -205
+   /ItalicAngle 0
+   /StemV 90
+   /MissingWidth 602
+   /FontFile2 12 0 R <|实际的字体文件，此处为 TrueType 格式。|>
+>>
+endobj
+\end{lstlisting}
+
+实际字体格式（Type 1、TrueType 等）的细节此处不讨论——事实上，它们在 PDF 标准中也不讨论，而是由那些字体格式的提供方的外部文档讨论。
+
+\section{从文档中提取文本}
+\label{sec:extract-text}
+习惯上，要在文件的字体字典中包含足够的信息，以允许检索出实际的字符标识（而不仅仅是字形）。这对于允许用户从 Adobe Reader 这类 PDF 阅读应用中搜索和复制文本很重要。它也可以（在更有限的能力下）用于对文档的文本内容进行编辑。
+
+为此有两种机制：字体中的 \texttt{/Encoding} 条目（把字符码映射到 Adobe 字形表条目，如 \texttt{/bullet}），以及一种更现代的机制 \texttt{/ToUnicode} 条目，它用 Adobe 定义的一种语言提供一个程序，把字符码直接映射到 Unicode 实体。下面是一个 \texttt{/ToUnicode} 程序的例子：
+\begin{lstlisting}[language=pdfsyntax]
+23 0 obj
+<< /Length 317 >>
+stream
+/CIDInit /ProcSet findresource begin 12 dict begin begincmap /CIDSystemInfo <<
+/Registry (Symbol+0) /Ordering (T1UV) /Supplement 0 >> def
+/CMapName /Symbol+0 def
+1 begincodespacerange <01> <01> endcodespacerange
+1 beginbfrange
+<01> <01> <2022> <|把字符码 1 映射到 Unicode U+2022，即项目符号|>
+endbfrange
+endcmap CMapName currentdict /CMap defineresource pop end end
+endstream
+endobj
+\end{lstlisting}
+文本提取的另一重困难在于重建内容流中的文本操作符。为了字距调整或两端对齐，操作符可能把文本拆开，行末的连字符也可能打断字符流。甚至文本操作符有可能顺序错乱。不过通常而言，从大多数现代文件都能得到较好的文本重建。
+
+\section{资源}
+除 PDF 标准外，还有若干其他文档为本章讨论的话题提供更进一步的细节：
+\begin{itemize}
+  \item Unicode 在 The Unicode Consortium 出版的《The Unicode Standard, Version 5.0》中有完整描述。一本更易读的入门读物是 O'Reilly 自己的、由 Jukka K. Korpela 所著的《Unicode Explained》。
+  \item Yannis Haralambous 所著的《Fonts and Encodings》（O'Reilly）解释了 PDF 所用的各种字体格式。
+  \item Adobe 字体与字体技术中心（Adobe Font and Type Technology Center）是各种字体格式和编码系统（包括编码外语的前 Unicode 方法）的历史与现行文档合集。
+\end{itemize}

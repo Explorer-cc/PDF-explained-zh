@@ -1,0 +1,80 @@
+2. Building a Simple PDF . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  13
+Basic PDF Syntax
+14
+Document Content
+14
+Page Content
+15
+File Structure
+15
+Document Structure
+15
+Building the Elements
+16
+File Header
+17
+Main Objects
+17
+Graphical Content
+18
+Catalog, Cross-Reference Table, and Trailer
+18
+Putting it Together
+20
+Remarks
+23
+3. File Structure . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 25
+File Layout
+25
+Header
+27
+Body
+28
+Cross-Reference Table
+28
+Trailer
+29
+Lexical Conventions
+29
+Objects
+30
+Integers and Real Numbers
+31
+Strings
+31
+Names
+32
+Boolean Values
+32
+Arrays
+32
+Dictionaries
+33
+Indirect References
+33
+Streams and Filters
+33
+Incremental Update
+35
+Object and Cross-Reference Streams
+35
+Linearized PDF
+36
+How a PDF File is Read
+37
+How a PDF File is Written
+38
+4. Document Structure . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 39
+Trailer Dictionary
+39
+Document Information Dictionary
+40
+Document Catalog
+41
+Pages and Page Trees
+42
+Text Strings
+45
+Dates
+45
+iv | Table of Contents

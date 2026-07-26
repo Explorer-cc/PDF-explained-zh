@@ -1,0 +1,655 @@
+% 第 5 章 图形 (Graphics) — 逐字翻译自原书 p.51–72
+\chapter{图形}
+\label{ch:graphics}
+
+在本章中，我们将过一遍在 PDF 页面的内容流中构建图形的主要方法。所有示例都基于我们在第~\ref{ch:building-simple-pdf}~章手工创建、并以同样方式用 pdftk 处理成合法 PDF 文档的那份 PDF。所有示例都包含在在线资源中。
+
+\section{查看内容流}
+一个 PDF 页面由一个或多个内容流构成，它们由页面对象中的 \texttt{/Contents} 条目定义，连同由 \texttt{/Resources} 条目定义的一组共享资源。在我们所有的示例中，都只有一个内容流。多个内容流等价于一个包含它们拼接后内容的单个流。
+
+下面是一个示例页面，没有资源，只有一个内容流：
+\begin{lstlisting}[language=pdfsyntax]
+3 0 obj
+<<
+  /Type /Page
+  /Parent 1 0 R
+  /Resources << >>
+  /MediaBox [ 0 0 792 612 ]
+  /Rotate 0
+  /Contents [ 2 0 R ]
+>>
+endobj
+\end{lstlisting}
+下面是相关联的内容流，由流字典和流数据组成。
+\begin{lstlisting}[language=pdfsyntax]
+2 0 obj
+<< /Length 18 >> <|流字典|>
+stream
+200 150 m 600 450 l S <|流数据|>
+endstream
+endobj
+\end{lstlisting}
+
+我们马上就会了解 \texttt{m}、\texttt{l} 和 \texttt{S} 操作符的作用。这些数字是以磅（point，或 pt）为单位的度量——一磅是 $1/72$ 英寸。把这份文档加载到 PDF 阅读器中（按第~\ref{ch:building-simple-pdf}~章那样经 pdftk 处理后）的结果见图~\ref{fig:5-1}。完整的、手工创建的文件（经 pdftk 处理之前）见示例~5-1。本章余下部分我们将使用这个文件的变体。大多数情况下我们只会更改每个示例的内容流，但后面我们将需要给 PDF 增加一个或多个额外资源。所有这些文件都可在本书的在线资源中找到。
+
+\begin{lstlisting}[language=pdfsyntax,caption={本章示例所用的 PDF 骨架清单（示例~5-1）}]
+%PDF-1.0
+1 0 obj <|页树|>
+<< /Kids [2 0 R]
+   /Type /Pages
+   /Count 1
+>>
+endobj
+2 0 obj <|页面对象|>
+<< /Rotate 0
+   /Parent 1 0 R
+   /MediaBox [0 0 792 612]
+   /Resources 3 0 R
+   /Type /Page
+   /Contents [4 0 R]
+>>
+endobj
+3 0 obj <|资源|>
+<< >>
+4 0 obj <|页面内容流|>
+<< /Length 19 >>
+stream
+200 150 m 600 450 l S
+endstream
+endobj
+5 0 obj <|文档目录|>
+<< /Pages 1 0 R
+   /Type /Catalog
+>>
+endobj xref <|骨架交叉引用表|>
+0 6
+trailer <|文件尾字典|>
+<< /Root 5 0 R
+   /Size 6
+>>
+startxref
+0
+%%EOF <|文件结束标记|>
+\end{lstlisting}
+
+内容流几乎总是被压缩的，因此要检视一份已有文档的内容流，我们可以使用 pdftk 的解压操作。例如，命令：
+\begin{lstlisting}
+pdftk input.pdf decompress output output.pdf
+\end{lstlisting}
+把 \texttt{input.pdf} 写入 \texttt{output.pdf}，并把各流解压。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-1-defining-and-stroking-a-single-line.png}
+\caption{定义并描边一条直线}
+\label{fig:5-1}
+\end{figure}
+
+\section{操作符与图形状态}
+一个内容流由一系列操作符组成，每个操作符前有零个或多个操作数。表~\ref{tab:gfxops} 列出了分属 6 组的 78 个图形操作符。本章中，我们将考察前四组中选出的若干操作符。
+
+\begin{longtable}{@{}p{0.22\linewidth}p{0.42\linewidth}p{0.28\linewidth}@{}}
+\caption{PDF 图形操作符}\label{tab:gfxops}\\
+\toprule
+组 & 用途 & 操作符 \\
+\midrule
+\endfirsthead
+\caption[]{PDF 图形操作符（续）}\\
+\toprule
+组 & 用途 & 操作符 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+图形状态操作符 & 改变图形状态（当前颜色、线宽等）。 & \texttt{w J j M d ri i gs q Q cm CS cs SC SCN sc scn G g RG rg K k} \\
+路径构造操作符 & 构建直线、曲线和矩形。 & \texttt{m l c v y h re} \\
+路径描绘操作符 & 描边和填充路径，或用它们定义裁剪区域。 & \texttt{S s f F f* B B* b b* n W W*} \\
+其他描绘操作符 & 着色图案与内联图像。 & \texttt{sh BI ID EI Do} \\
+文本操作符 & 以各种字体和方式选择并显示文本。 & \texttt{Tc Tw Tz TL Tf Tr Ts Td TD Tm T* Tj TJ ' '' d0 d1} \\
+标记内容与兼容性操作符 & 用于划定流的各段。 & \texttt{MP DP BMC BDC EMC BX EX} \\
+\end{longtable}
+
+页面是通过依次考虑每个操作符及其操作数来渲染的。图形状态贯穿始终，由某些操作符改动、由另一些操作符查阅。操作数常常是数字，但也可以是名称、字典或数组。
+
+渲染我们的示例所需的那部分图形状态（在一个典型的 PDF 实现中它可能的样子）总结在表~\ref{tab:gfxstate} 中。
+
+\begin{longtable}{@{}p{0.28\linewidth}p{0.16\linewidth}p{0.48\linewidth}@{}}
+\caption{图形状态}\label{tab:gfxstate}\\
+\toprule
+条目 & 类型 & 初始值 \\
+\midrule
+\endfirsthead
+\caption[]{图形状态（续）}\\
+\toprule
+条目 & 类型 & 初始值 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+当前变换矩阵 & 矩阵 & 把默认用户坐标变换为设备坐标的矩阵。 \\
+填充颜色 & 颜色 & 黑色 \\
+线条颜色 & 颜色 & 黑色 \\
+线宽 & 实数 & 1.0 \\
+路径连接样式 & 整数 & 斜接连接（0） \\
+端点样式 & 整数 & 方形平头端点（0） \\
+线条虚线模式 & 整数数组 & 实线 \\
+当前裁剪路径 & 路径 & 空路径 \\
+混合模式 & 名称或数组 & Normal \\
+软蒙版 & 名称或字典 & None \\
+Alpha 常数 & 实数 & 1.0（完全不透明） \\
+Alpha 源 & 布尔值 & false \\
+\end{longtable}
+
+\section{构建与描绘路径}
+我们使用横向的 US Letter 页面（宽 11 英寸即 792 磅；高 8.5 英寸即 612 磅）。PDF 坐标系默认以页面左下角为原点，\texttt{x} 和 \texttt{y} 分别向右、向上递增。
+
+让我们用一些路径构造、描边和线条属性操作符来构建一个简单的图形流：
+\begin{lstlisting}[language=pdfsyntax]
+100 100 m 300 200 l 700 100 l <|移到 (100,100)，连线到 (300,200)，连线到 (700,100)|>
+S <|描边该线|>
+8 w <|把线宽从默认值（1.0）改为 8.0|>
+\end{lstlisting}
+\begin{lstlisting}[language=pdfsyntax]
+1 J <|把线段端点从默认的方形（代码 0）改为圆头（代码 1）|>
+100 200 m 300 300 l 700 200 l <|定义新路径，形状相同但上移 100 磅|>
+S <|描边新线|>
+[20] 0 d <|改为 20 磅虚线|>
+100 300 m 300 400 l 700 300 l <|定义新路径，形状相同但再上移 100 磅|>
+S <|描边新线|>
+\end{lstlisting}
+
+结果见图~\ref{fig:5-2}。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-2-building-lines-with-differing-widths-end-caps-join.png}
+\caption{用不同的线宽、端点样式、连接样式和虚线模式构建直线}
+\label{fig:5-2}
+\end{figure}
+
+我们用 \texttt{m} 操作符把当前点移到新路径的起点，用 \texttt{l} 操作符构成两条线段。注意，此时什么都没画出来——只有当我们用 \texttt{S} 操作符描边该线时，页面才会受到影响。\texttt{S} 操作符还会清除当前路径。\texttt{w} 操作符把图形状态中的线宽设为 8 磅。\texttt{J} 操作符把线段端点设为圆头端点。虚线模式由 \texttt{d} 操作符设定，它取两个操作数：一个数组（即一段循环重复的「虚线长度、间隙长度、虚线长度……」序列，在描边线段时循环使用），以及一个初始偏移（相位），用以移动模式的起点。在我们的示例中只有一个条目，所以虚线和间隙都是 20 磅，相位为 0。
+
+线段连接、虚线模式和端点样式分别总结在表~\ref{tab:linejoins}、表~\ref{tab:dash} 和表~\ref{tab:linecaps} 中。
+
+路径可以由不止一个子路径构成，每个子路径以 \texttt{m} 操作符开始。这可用于定义一个由若干不相连形状构成的单一路径。
+
+\begin{table}[h]\centering
+\begin{minipage}{0.30\linewidth}
+\caption{线段连接}\label{tab:linejoins}
+\begin{tabular}{@{}ll@{}}
+\toprule
+连接编号 & 含义 \\
+\midrule
+0 & 斜接连接（Mitered） \\
+1 & 圆角连接（Rounded） \\
+2 & 斜切连接（Beveled） \\
+\bottomrule
+\end{tabular}
+\end{minipage}\hfill
+\begin{minipage}{0.62\linewidth}
+\caption{虚线模式}\label{tab:dash}
+\begin{tabular}{@{}ll@{}}
+\toprule
+虚线模式说明 & 含义 \\
+\midrule
+\texttt{[] 0} & 实线 \\
+\texttt{[2] 0} & 2 开、2 关、2 开…… \\
+\texttt{[2] 1} & 1 开、2 关、2 开……（相位设为 1） \\
+\texttt{[2 3] 0} & 2 开、3 关、2 开…… \\
+\bottomrule
+\end{tabular}
+\end{minipage}
+\end{table}
+
+\begin{table}[h]\centering
+\caption{端点样式}\label{tab:linecaps}
+\begin{tabular}{@{}ll@{}}
+\toprule
+端点编号 & 含义 \\
+\midrule
+0 & 平头端点（Butt caps）。线条末端方截。 \\
+1 & 圆头端点（Round caps）。每条线末端附半圆。 \\
+2 & 突起方头端点（Projecting square caps）。线条末端突出半个线宽再方截。 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\section{贝塞尔曲线}
+除了直线，我们还能画曲线。定义曲线的可能方案有许多，但业界已选定贝塞尔曲线（Bézier curve），它以汽车工程师皮埃尔·贝塞尔（Pierre Bézier）的名字命名。它们易于用鼠标在屏幕上可预测地操纵，相对容易以任意分辨率或精度绘制，数学定义也简单。
+
+一条曲线由四个点定义——起点和终点，以及两个定义曲线在起止之间如何成形的控制点。曲线不一定经过控制点，但总是完全落在由其四点定义的凸四边形之内。
+
+一条示例曲线（显示出起点、终点和两个控制点，控制点以从端点引出的虚线表示，如同在图形编辑器中可能呈现的那样）见图~\ref{fig:5-3}。它是用 \texttt{c} 操作符生成的：
+\begin{lstlisting}[language=pdfsyntax]
+300 200 m 400 300 500 400 600 200 c S
+\end{lstlisting}
+我们用 \texttt{m} 操作符把当前点移到曲线起点。\texttt{c} 操作符再取三个坐标：第一控制点、第二控制点和终点。
+
+关于贝塞尔曲线的更多信息，请参阅一本图形学教材——见第~\ref{ch:pdf-software}~章「PDF 与图形文档」一节。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-3-a-bzier-curve.png}
+\caption{一条贝塞尔曲线}
+\label{fig:5-3}
+\end{figure}
+
+\subsubsection*{用贝塞尔曲线画圆}
+有趣的是，PDF 中无法画出精确的圆。但我们可以用几条贝塞尔曲线来逼近一个圆。我们将使用四条对称的曲线（为获得良好结果的最少数目），每个象限一条。对于以 $(1, 0)$ 为中心的单位圆的一个示例象限，其坐标见图~\ref{fig:5-4}。数值 $k$ 约为 0.553。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.32\linewidth]{figures/ch05/fig-5-4-approximating-a-circular-arc-with-a-bzier-curve.png}
+\caption{用贝塞尔曲线逼近一段圆弧}
+\label{fig:5-4}
+\end{figure}
+
+\section{填充形状与缠绕规则}
+路径既可以描边也可以填充，方法是用表~\ref{tab:fillops} 中的另一个操作符替换我们之前使用的 \texttt{S} 操作（这里我们用 \texttt{B} 来填充并描边路径）。图~\ref{fig:5-5} 给出了一个用如下代码填充并描边的形状：
+\begin{lstlisting}[language=pdfsyntax]
+2.0 w
+0.75 g <|把填充色改为浅灰|>
+250 250 m <|移到路径起点|>
+350 350 450 450 550 250 c <|第一条曲线|>
+450 250 350 200 y <|第二条曲线|>
+h B <|关闭并填充|>
+\end{lstlisting}
+
+我们用 \texttt{g} 操作符设置填充色，这在「颜色与色彩空间」一节解释。对于第二条曲线，我们用了 \texttt{y} 操作符，它类似于 \texttt{c}，区别在于第二控制点与终点合而为一，因此只需四个操作数。
+
+有两个因素区分各填充操作符：
+\begin{itemize}
+  \item 填充前是否自动关闭路径。关闭是指从当前点到当前子路径的起点添加一条直线段。路径可以用 \texttt{h} 操作符手工关闭。
+  \item 缠绕规则（winding rule），它决定在填充一个自相交或由多个重叠子路径构成的对象时如何取舍。图~\ref{fig:5-6} 给出了两种缠绕规则分别作用于一个自相交对象和一个由两个重叠矩形子路径构成路径的效果。
+\end{itemize}
+
+图~\ref{fig:5-6} 的代码是：
+\begin{lstlisting}[language=pdfsyntax]
+100 350 200 200 re
+120 370 160 160 re f <|非零|>
+400 350 200 200 re
+420 370 160 160 re f* <|奇偶|>
+\end{lstlisting}
+\begin{lstlisting}[language=pdfsyntax]
+150 50 m 150 250 l 250 50 l 50 150 l 350 150 l h f
+550 50 m 550 250 l 650 50 l 450 150 l 750 150 l h f*
+\end{lstlisting}
+
+这里我们还用了 \texttt{re} 操作符。它根据四个参数（最小 \texttt{x}、最小 \texttt{y}、宽、高）创建一条矩形的闭合路径。
+
+\begin{longtable}{@{}p{0.12\linewidth}p{0.78\linewidth}@{}}
+\caption{填充与描边路径的操作符}\label{tab:fillops}\\
+\toprule
+操作符 & 功能 \\
+\midrule
+\endfirsthead
+\caption[]{填充与描边路径的操作符（续）}\\
+\toprule
+操作符 & 功能 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{n} & 结束路径，无视觉效果。用于改变当前裁剪路径（见「裁剪」一节）。 \\
+\texttt{b} & 关闭、填充并描边路径（非零缠绕规则） \\
+\texttt{b*} & 关闭、填充并描边路径（奇偶缠绕规则） \\
+\texttt{B} & 填充并描边路径（非零缠绕规则） \\
+\texttt{B*} & 填充并描边路径（奇偶缠绕规则） \\
+\texttt{f} 或 \texttt{F} & 填充路径（非零缠绕规则） \\
+\texttt{f*} & 填充路径（奇偶缠绕规则） \\
+\texttt{S} & 描边路径 \\
+\texttt{s} & 关闭并描边路径 \\
+\end{longtable}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-5-a-filled-shape.png}
+\caption{一个填充的形状}
+\label{fig:5-5}
+\end{figure}
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-6-non-zero-l-and-even-odd-r-winding-rules.png}
+\caption{非零（左）与奇偶（右）缠绕规则}
+\label{fig:5-6}
+\end{figure}
+
+\section{颜色与色彩空间}
+要在 PDF 图形流中更改填充或描边颜色，我们需要先用一个操作符更改当前色彩空间，再用另一个操作符更改颜色。填充和描边的色彩空间是分开的——例如当前填充色彩空间可以是 DeviceRGB，而描边色彩空间是 DeviceGray。
+
+在本节中，我们考察基本的 DeviceGray、DeviceRGB 和 DeviceCMYK 色彩空间（更复杂的色彩空间在 PDF 标准中讲述）：
+\begin{itemize}
+  \item DeviceGray 色彩空间有一个加法分量，从 0.0（黑）到 1.0（白）变化。
+  \item DeviceRGB 色彩空间有三个分别对应红、绿、蓝的加法分量，各自从 0.0（例如无红）到 1.0（例如满红）变化。
+  \item DeviceCMYK 色彩空间有四个分别对应青、品红、黄、Key（黑）的减法分量，各自从 0.0（无颜料）到 1.0（满颜料）变化。
+\end{itemize}
+
+要更改描边色彩空间，我们用 \texttt{CS} 操作符。要更改填充色彩空间，则用 \texttt{cs}。随后可以用 \texttt{SC} 操作符（操作数个数等于当前色彩空间的分量数）设置描边颜色，或用 \texttt{sc} 设置填充颜色。例如：
+\begin{lstlisting}[language=pdfsyntax]
+/DeviceRGB CS <|设置描边色彩空间|>
+0.0 0.5 0.9 SC <|把颜色设为 RGB (0.0, 0.5, 0.9)|>
+\end{lstlisting}
+
+设备色彩空间有快捷操作符，可一步设置当前描边或填充色彩空间以及当前描边或填充颜色。它们总结在表~\ref{tab:colorops} 中。
+
+\begin{longtable}{@{}p{0.12\linewidth}p{0.20\linewidth}p{0.58\linewidth}@{}}
+\caption{简单的颜色与色彩空间操作符}\label{tab:colorops}\\
+\toprule
+操作符 & 操作数 & 功能 \\
+\midrule
+\endfirsthead
+\caption[]{简单的颜色与色彩空间操作符（续）}\\
+\toprule
+操作符 & 操作数 & 功能 \\
+\midrule
+\endhead
+\bottomrule
+\endlastfoot
+\texttt{G} & 1 & 把描边色彩空间改为 \texttt{/DeviceGray} 并设置颜色 \\
+\texttt{g} & 1 & 把填充色彩空间改为 \texttt{/DeviceGray} 并设置颜色 \\
+\texttt{RG} & 3 (R, G, B) & 把描边色彩空间改为 \texttt{/DeviceRGB} 并设置颜色 \\
+\texttt{rg} & 3 (R, G, B) & 把填充色彩空间改为 \texttt{/DeviceRGB} 并设置颜色 \\
+\texttt{K} & 4 (C, M, Y, K) & 把描边色彩空间改为 \texttt{/DeviceCMYK} 并设置颜色 \\
+\texttt{k} & 4 (C, M, Y, K) & 把填充色彩空间改为 \texttt{/DeviceCMYK} 并设置颜色 \\
+\end{longtable}
+
+当一个内容流开始时，默认色彩空间是 \texttt{/DeviceGray}，默认颜色值是 0（全黑），因此我们可以直接使用 \texttt{g} 操作符：
+\begin{lstlisting}[language=pdfsyntax]
+200 250 100 100 re f
+0.25 g
+300 250 100 100 re f
+0.5 g
+400 250 100 100 re f
+0.75 g
+500 250 100 100 re f
+\end{lstlisting}
+结果见图~\ref{fig:5-7}。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-7-the-devicegray-color-space.png}
+\caption{DeviceGray 色彩空间}
+\label{fig:5-7}
+\end{figure}
+
+\section{变换}
+到目前为止，我们见到的操作符都会改变其后所有操作符的图形状态。为了让我们能把图形对象连同其属性（例如颜色）编组，我们可以用 \texttt{q} 和 \texttt{Q} 操作符把一组操作符括起来。\texttt{q} 操作符把当前图形状态搁置一旁，随后状态可被改变、对象可被描绘——一切如常。当 \texttt{Q} 操作符被调用时，先前保存的状态被恢复。\texttt{q}/\texttt{Q} 对可以嵌套，一对套在另一对之中：
+\begin{lstlisting}[language=pdfsyntax]
+0.75 g <|改为浅灰填充|>
+250 250 100 100 re f
+q <|保存图形状态|>
+0.25 g <|改为深灰填充|>
+350 250 100 100 re f
+Q <|恢复先前的图形状态|>
+450 250 100 100 re f <|又是浅灰|>
+\end{lstlisting}
+一个流中的 \texttt{q}/\texttt{Q} 操作符必须形成平衡的对（唯一的例外是：在一个图形流的末尾，任何剩余的 \texttt{Q} 操作符可以省略）。结果见图~\ref{fig:5-8}。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-8-using-q-and-q-operators-to-isolate-color-attribute.png}
+\caption{用 q 和 Q 操作符隔离颜色属性}
+\label{fig:5-8}
+\end{figure}
+
+\texttt{q}/\texttt{Q} 对最常见的用途之一是隔离坐标变换的影响。我们可以用 \texttt{cm} 操作符改变从用户空间坐标到设备空间坐标的变换，这称为当前变换矩阵（Current Transformation Matrix，CTM）。重要的是，这一对图形状态的改变要用 \texttt{q}/\texttt{Q} 对隔离，因为撤销它很复杂。
+
+\texttt{cm} 操作符取六个参数，表示一个要与 CTM 复合的矩阵。下面是基本变换：
+\begin{itemize}
+  \item 平移 $(dx, dy)$ 由 \texttt{1, 0, 0, 1, dx, dy} 指定。
+  \item 关于 $(0,0)$ 缩放 $(sx, sy)$ 由 \texttt{sx, 0, 0, sy, 0, 0} 指定。
+  \item 关于 $(0,0)$ 逆时针旋转 $x$ 弧度由 \texttt{cos x, sin x, -sin x, cos x, 0, 0} 指定。
+\end{itemize}
+\texttt{cm} 操作符把给定变换追加到 CTM，而不是替换它。要绕任意点（而非原点）旋转或缩放，先平移到原点、旋转或缩放、再平移回去。
+
+任何图形学教材都会全面讨论此类变换的数学。见第~\ref{ch:pdf-software}~章「PDF 与图形文档」一节。
+
+考虑下面这段，如图~\ref{fig:5-9} 所示：
+\begin{lstlisting}[language=pdfsyntax]
+2.0 w
+0.75 g
+100 100 m 200 200 300 300 400 100 c <|(a) 未变换的形状|>
+300 100 200 50 y h B
+q
+0.96 0.25 -0.25 0.96 0 0 cm  <|(b) 逆时针旋转 1/4 弧度|>
+100 100 m 200 200 300 300 400 100 c
+300 100 200 50 y h B
+Q
+q
+0.5 0 0 0.5 0 0 cm <|(c) 关于原点把原形状缩放 0.5|>
+100 100 m 200 200 300 300 400 100 c
+300 100 200 50 y h B
+1 0 0 1 300 0 cm <|(d) 在新空间中平移 300 个单位，即原空间中的 150 个单位|>
+100 100 m 200 200 300 300 400 100 c
+300 100 200 50 y h B
+Q
+\end{lstlisting}
+注意这里用 \texttt{q} 和 \texttt{Q} 来隔离变换的影响。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-9-translation-scaling-and-rotation-with-the-cm-opera.png}
+\caption{用 cm 操作符进行平移、缩放和旋转}
+\label{fig:5-9}
+\end{figure}
+
+\section{裁剪}
+我们可以用一条以通常方式构建的路径来设置裁剪路径。从那时起，只有位于该路径区域内的内容才会显示。这通过使用 \texttt{W} 操作符（用于非零路径）或 \texttt{W*} 操作符（用于奇偶路径）来实现。
+
+该操作符把给定路径与现有裁剪路径求交，因此它只能使裁剪区域变小，不能变大。裁剪路径仍是当前路径，因此可以用（例如）\texttt{S} 操作符来描边裁剪区域的轮廓。\texttt{W} 操作符是描绘操作的修饰符，所以如果我们不想描边新裁剪路径的轮廓，就必须用空操作（no-op）路径描绘操作符 \texttt{n} 来代替。下面是一个定义裁剪路径的例子：
+\begin{lstlisting}[language=pdfsyntax]
+200 100 m 200 500 l 500 100 l h W S
+\end{lstlisting}
+这里我们定义了一条闭合的三角形路径，用 \texttt{W} 设置裁剪区域，然后用 \texttt{S} 描边。设置这一裁剪路径后再绘制与图~\ref{fig:5-2} 相同场景的结果见图~\ref{fig:5-10}。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-10-clipping-to-a-path-the-path-is-also-shown.png}
+\caption{按路径裁剪（路径也一并显示）}
+\label{fig:5-10}
+\end{figure}
+
+\section{透明度}
+PDF 有一套精密但复杂的透明度机制，它工作于多种色彩空间，允许不同类型的混合，并支持分组的透明度。我们这里只考虑简单的透明度。
+
+没有专门的透明度操作符，因此我们用 \texttt{gs} 操作符从页面资源中 \texttt{/ExtGState} 条目内的 \texttt{/ca} 条目加载填充透明度级别。\texttt{/ExtGState} 条目是若干外部图形状态集合的字典，我们可以用 \texttt{gs} 操作符加载它们。
+
+在我们的示例中，资源只包含 \texttt{/ExtGState} 条目，其中只有一个名为 \texttt{/gs1} 的状态集合。它只含用于填充透明度的 \texttt{/ca} 条目：
+\begin{lstlisting}[language=pdfsyntax]
+<< /ExtGState
+  << /gs1
+    << /ca 0.5 >> <|半透明|>
+  >>
+>>
+\end{lstlisting}
+对应的内容流是：
+\begin{lstlisting}[language=pdfsyntax]
+2.0 w <|选择 2 磅线宽|>
+/gs1 gs <|从外部图形状态中选择 /gs1|>
+0.75 g <|选择浅灰|>
+200 250 m 300 350 400 450 500 250 c
+400 250 300 200 y h B
+1 0 0 1 100 100 cm
+200 250 m 300 350 400 450 500 250 c
+400 250 300 200 y h B
+\end{lstlisting}
+结果见图~\ref{fig:5-11}。透明度的定义是：0 表示完全透明，1 表示完全不透明。描边透明度可用 \texttt{/CA} 代替（或在 \texttt{/ca} 之外另加）来更改。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-11-transparency-in-pdf.png}
+\caption{PDF 中的透明度}
+\label{fig:5-11}
+\end{figure}
+
+\section{着色与图案}
+除了纯色，PDF 还允许使用各种图案来填充和描边对象：
+\begin{itemize}
+  \item 平铺图案（tiling pattern），把一个图案单元在页面上重复铺设。
+  \item 着色图案（shading pattern），用颜色之间的渐变来填充对象。其类型众多，选项和设置也很多：
+    \begin{itemize}
+      \item 基于函数的（Function-based）
+      \item 轴向的（Axial）
+      \item 径向的（Radial）
+      \item 自由形态古劳着色三角形网格（Free-form Gouraud-shaded triangle mesh）
+      \item 格阵形态古劳着色三角形网格（Lattice-form Gouraud-shaded triangle mesh）
+      \item 库恩斯面片网格（Coons patch mesh）
+      \item 张量积面片网格（Tensor-product patch mesh）
+    \end{itemize}
+\end{itemize}
+
+我们只考虑轴向和径向着色。
+
+图案是通过用 \texttt{cs} 操作符切换到 \texttt{/Pattern} 色彩空间、再用 \texttt{scn} 操作符选择一个具名图案来调用的。图案按名称列在页面资源的 \texttt{/Pattern} 字典中。例如：
+\begin{lstlisting}[language=pdfsyntax]
+/Pattern
+  <<
+    /GradientShading <|我们为该图案取的名字|>
+    <<
+      /Type /Pattern
+      /PatternType 2 <|一个着色图案|>
+      /Shading
+        <<
+          /ColorSpace /DeviceGray
+          /ShadingType 2  <|一个线性的着色|>
+          /Function << /FunctionType 2 /N 1 /Domain [0 1] >>
+          /Coords [150 200 450 500] <|渐变起点和终点的坐标|>
+          /Extend [true true]
+        >>
+    >>
+  >>
+\end{lstlisting}
+
+这定义了一个轴向着色图案。我们把它命名为 \texttt{/GradientShading}。着色类图案的图案类型是 2。我们的着色由以下各项定义：
+\begin{itemize}
+  \item 色彩空间 \texttt{/DeviceGray}
+  \item 着色类型 2（轴向）
+  \item 着色起点和终点的坐标：$(150, 200)$ 和 $(450, 500)$
+\end{itemize}
+我们这里不讨论 \texttt{/Extend} 或 \texttt{/Function} 条目。现在调用该图案，并绘制一个形状：
+\begin{lstlisting}[language=pdfsyntax]
+/Pattern cs <|为填充选择图案色彩空间|>
+/GradientShading scn <|选择我们的图案作为颜色|>
+250 300 m 350 400 450 500 550 300 c
+450 300 350 250 y h f
+\end{lstlisting}
+结果见图~\ref{fig:5-12}。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-12-an-axial-shading-pattern.png}
+\caption{一个轴向着色图案}
+\label{fig:5-12}
+\end{figure}
+
+如果我们把 \texttt{/ShadingType} 改为 3 从而改为径向着色，并把 \texttt{/Coords} 条目改为 \texttt{[400 400 0 400 400 200]}——一个内半径为 0、外半径为 200、二者都以 $(400, 400)$ 为中心的径向着色：
+\begin{lstlisting}[language=pdfsyntax]
+/Coords [400 400 0 400 400 200]
+/ShadingType 3
+\end{lstlisting}
+结果见图~\ref{fig:5-13}。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-13-a-radial-shading-pattern.png}
+\caption{一个径向着色图案}
+\label{fig:5-13}
+\end{figure}
+
+\section{Form XObject}
+在「变换」一节中，我们用 \texttt{q} 和 \texttt{Q} 操作符以各种变换显示同一个对象。然而，我们每次都得把绘制该对象的操作复述一遍。Form XObject 允许我们存储一组图形指令，并在不同的比例和位置上重复使用它们（甚至跨页）。
+
+Form XObject 与 PDF 表单（你填写的那些）毫无关系。
+
+\begin{lstlisting}[language=pdfsyntax]
+3 0 obj <|当前页面的资源|>
+<<
+  /XObject << /X1 5 0 R >> <|我们的 XObject 名为 /X1|>
+>>
+endobj
+5 0 obj <|XObject 本身|>
+<< <|XObject 字典|>
+  /Type /XObject
+  /Subtype /Form
+  /Length 69
+  /BBox [0 0 792 612]
+>>
+stream <|XObject 内容|>
+2.0 w
+0.5 g
+250 300 m 350 400 450 500 500 300 c
+450 300 350 250 y h B
+endstream
+endobj
+\end{lstlisting}
+
+上面清单中的对象 3 是页面的 \texttt{/Resources} 条目。其 \texttt{/XObject} 条目是一个列出该页所用 XObject 的字典。我们把我们的 XObject 命名为 \texttt{/X1}。对象 5 是 XObject 本身。它是一个流，其字典中有如下条目：
+\begin{itemize}
+  \item 该对象的 \texttt{/Type} 是 \texttt{/XObject}。
+  \item 该 XObject 的 \texttt{/Subtype} 是 \texttt{/Form}，把它区分为一个 form XObject。
+  \item \texttt{/Length} 照例是流的字节长度。
+  \item \texttt{/BBox} 条目给出 XObject 的边界框，本例中与页面相同。
+\end{itemize}
+流中包含设置线条和宽度以及形状本身的代码。现在，我们可以从主内容流使用该 XObject，方法是用 \texttt{Do} 操作符并以 XObject 的名称作为操作数：
+\begin{lstlisting}[language=pdfsyntax]
+/X1 Do <|调用 XObject /X1|>
+0.5 0 0 0.5 0 0 cm  <|关于原点缩放 0.5|>
+/X1 Do <|以新比例再次调用该 XObject|>
+\end{lstlisting}
+结果见图~\ref{fig:5-14}。当遇到 \texttt{Do} 操作符时，当前图形状态被保存，XObject 的 \texttt{/Matrix} 条目（若有）与 CTM 复合，内容被绘制（被 XObject 的 \texttt{/BBox} 裁剪），然后恢复当前图形状态。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-14-form-xobject-used-at-two-scales.png}
+\caption{在两种比例下使用的 Form XObject}
+\label{fig:5-14}
+\end{figure}
+
+\section{图像 XObject}
+图像是用单独的对象指定的，同样存放在页面资源字典的 \texttt{/XObject} 条目中。因此它们与图形内容流分开，从而可以被多次复用，甚至跨页。要指定一幅图像，我们提供图像数据（通常用众多机制之一压缩，例如 JPEG）、其宽度和高度，以及若干描述从图像数据到其色彩空间中各值的转换的参数。
+
+下面是一个图像 XObject 的资源条目：
+\begin{lstlisting}[language=pdfsyntax]
+<< /XObject << /X2 5 0 R >> >>
+\end{lstlisting}
+这定义了一个名为 \texttt{/X2} 的图像 XObject，其参数如下：
+\begin{lstlisting}[language=pdfsyntax]
+5 0 obj
+<<
+  /Type /XObject <|它是一个 XObject|>
+  /Subtype /Image <|它是一幅图像|>
+  /ColorSpace /DeviceGray <|图像的色彩空间，也决定它有几个分量|>
+  /Length 8  <|照例，流的字节长度|>
+  /Width 8 <|以像素为单位的图像宽度|>
+  /Height 8 <|以像素为单位的图像高度|>
+  /BitsPerComponent 1 <|每个分量使用的位数|>
+>>
+stream
+@`pxxp`@ <|图像数据|>
+endstream
+\end{lstlisting}
+
+为便于手工输入，我们定义了一幅每像素 1 位的黑白图像，只含 64 位数据。通常，图像在每个方向上会有数百或数千个像素，并且每分量最多 16 位，有一、三或四个分量。
+
+图像总是映射到用户空间中的正方形 $(0,0)\ldots(1,1)$，因此我们用 \texttt{cm} 操作符把图像缩放到合适的大小和位置：
+\begin{lstlisting}[language=pdfsyntax]
+q
+1 0 0 1 100 100 cm <|平移|>
+200 0 0 200 0 0 cm <|缩放|>
+/X2 Do <|调用图像 XObject|>
+Q
+q
+1 0 0 1 400 100 cm <|再用不同的位置和比例来一次|>
+100 0 0 100 0 0 cm
+/X2 Do
+Q
+\end{lstlisting}
+结果见图~\ref{fig:5-15}。
+
+\begin{figure}[h]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/ch05/fig-5-15-image-xobject-used-at-two-scales.png}
+\caption{在两种比例下使用的图像 XObject}
+\label{fig:5-15}
+\end{figure}

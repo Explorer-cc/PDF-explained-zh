@@ -1,0 +1,58 @@
+Table of Contents
+Preface . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . vii
+1. Introduction . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  1
+A Little History
+1
+Page Description Languages
+1
+Development of PDF
+2
+Some Advantages of PDF
+2
+ISO Standardization
+3
+Specialized Kinds of PDF
+4
+Version Summary
+5
+What’s in a PDF?
+6
+Text and Fonts
+6
+Vector Images
+7
+Raster Images
+7
+Color Spaces
+7
+Metadata
+7
+Navigation
+8
+Optional Content
+8
+Multimedia
+8
+Interactive Forms
+9
+Logical Structure and Reflow
+9
+Security
+9
+Compression
+9
+Who Uses PDF?
+10
+The Printing Industry
+10
+Ebooks and Publishing
+10
+PDF Forms
+10
+Document Archiving
+11
+As a File Format
+11
+Useful Free Software
+11
+iii

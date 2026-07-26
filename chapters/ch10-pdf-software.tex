@@ -1,0 +1,164 @@
+% 第 10 章 PDF 软件与文档 (PDF Software and Documentation) — 逐字翻译自原书 p.115–121
+\chapter{PDF 软件与文档}
+\label{ch:pdf-software}
+
+在本章中，我们列出并描述用于查看、转换、编辑 PDF 文件以及用 PDF 文件编程的软件。我们既考虑开源软件，也考虑由 Adobe 或操作系统厂商提供的免费商业软件。第三方还有大量商业软件，我们在此不作讨论。
+
+我们也列出进一步文档和信息的来源。
+
+\section{PDF 阅读器}
+PDF 阅读器的工作是：
+\begin{itemize}
+  \item 显示文档的图形和文本内容。
+  \item 允许用户使用书签和超链接与文档交互。
+  \item 支持搜索文本内容，以及通过剪切和粘贴提取文本。
+\end{itemize}
+并非每个阅读器都具备所有这些功能。由于 PDF 格式及其所封装格式（例如字体和图像）的巨大复杂性，性能可能差异显著——尤其是在使用较新 PDF 特性的文件上。
+
+\subsection{Adobe Reader}
+Adobe Reader 是 Adobe 自家的免费 PDF 阅读器，也是唯一保证支持 Adobe 对 PDF 所做的各种专有扩展（例如较新的各类表单和注释）的阅读器。它附带一个用于常见网页浏览器的 PDF 插件，可用于 Microsoft Windows、Mac OS X、Linux、Solaris 和 Android。它允许填写并以电子方式提交表单。
+
+Adobe Reader 可在 Adobe 的网站上找到。
+
+\subsection{Preview}
+许多 Mac OS X 用户更喜欢操作系统自带的、快速而简洁的 PDF 阅读器 Preview。它的启动比 Adobe Reader 更快，使用起来也更顺滑，对搜索和提取文本也有良好支持。当 PDF 阅读器作为插件在网页浏览器窗口中加载时，快速启动尤为重要。通常，人们也会安装 Acrobat Reader，以备 Preview 不支持某个文件（例如带有 JavaScript、用于报税的可填写表单）之需。
+
+此外，Preview 具有（有限但在不断增加的）编辑能力，在「在 Mac OS X 上用 Preview 编辑」一节描述。
+
+\subsection{Xpdf}
+Xpdf 是一个小巧、快速、开源的 PDF 阅读器，几乎可在任何提供 X Window System 的类 Unix 计算机上运行。它对高级 PDF 功能的支持有限，但对于其能力范围内的文件，它是一个高度可靠的程序。
+
+Xpdf 可在 Foo Labs 的网站上找到。
+
+\subsection{GSview}
+GSview 是一个用于 Microsoft Windows 和 Unix 的开源 PDF 与 PostScript 阅读器。它基于历史悠久的、高度可靠的 GhostScript PDF 与 PostScript 解释器。
+
+GSview 和 GhostScript（GSview 所必需）可从 GhostScript 网站下载。
+
+\section{软件库}
+Adobe 提供其自家的、昂贵的、商业授权的 PDF 操作库，与 Acrobat 本身基于相同的代码。在本节中，我们考察流行的开源替代品。
+
+一般而言，构建写 PDF 文件的库比构建读 PDF 文件的库要容易得多。写文件时，只需理解某一特定应用所需的 PDF 那一小部分（即一种压缩机制、一种字体类型等），且无需复杂的解析机制。读文件时，则必须实现整个标准。
+
+\subsection{用于 Java 和 C\# 的 iText}
+iText 是一个成熟的开源库，用于读写 PDF 文档，以及使用段落、列表、表格和图像等高层构建块制作文本报告。它还支持构建书签、超链接、注释和 JavaScript 动作。可以构造可填写的表单，并支持加密文件。
+
+iText 可从 iText Software 网站下载。
+
+\subsection{用于 PHP 的 TCPDF}
+TCPDF 是一个纯 PHP 库，用于生成 PDF 报告，包括文本布局、表格、HTML 转换、注释、超链接和图像。Web 服务可以使用 TCPDF 动态构建一份文档，并把它提供给运行在网页浏览器中的 PDF 阅读器，或通过电子邮件发送。
+
+TCPDF 连同大量示例可从其网站下载。
+
+\subsection{用 Perl 处理 PDF}
+有大量用于在 Perl 中读取、写入和编辑 PDF 文件的库，其中一些非常成熟，另一些则不然。文档往往很简略，掩盖了其实际具备的广泛能力。
+
+与所有免费 Perl 模块一样，综合 Perl 归档网络（Comprehensive Perl Archive Network，CPAN）同时持有源代码和文档。
+
+\subsection{Mac OS X 上的 PDF}
+Apple 的 PDFKit 提供了若干类，供 Apple 所支持的编程语言（例如 Objective C）使用。它们包括：
+\begin{itemize}
+  \item \texttt{PDFView}，一个 PDF 文档的屏幕视图。
+  \item \texttt{PDFDocument} 和 \texttt{PDFPage}，用于文档级和页面级操作。
+  \item \texttt{PDFAnnotation}、\texttt{PDFAction}、\texttt{PDFOutline} 和 \texttt{PDFSelection}，用于交互功能。
+\end{itemize}
+Apple 内置的 PDF 阅读器 Preview 即构建于这些库之上。PDF Kit 库在 Apple 的 Mac OS X 开发者文库中有文档。
+
+\section{转换格式}
+格式转换分为三类：
+\begin{itemize}
+  \item 与一种类似的、可缩放的矢量格式（例如 PostScript 或 SVG）相互转换。在此情况下，结构信息通常能被很好地保留。
+  \item 从 PDF 转换为光栅图像，例如 PNG 或 TIFF。
+  \item 从光栅图像转换为 PDF，这通常只涉及简单的封装，尤其是当格式为 PDF 所了解（如 JPEG）时。
+\end{itemize}
+
+\subsubsection*{PDF 与 PostScript 互转}
+随 GhostScript 附带的 \texttt{pdf2ps} 和 \texttt{ps2pdf} 命令行程序可在 PDF 与 PostScript 之间转换。有时这涉及相当复杂而缓慢的处理，可能导致文件变大或某些构造丢失（例如文本被转换为轮廓）。毕竟，PDF 与 PostScript 尽管有共同的渊源，却非常不同。
+
+\texttt{ps2pdf} 和 \texttt{pdf2ps} 可从 GhostScript 主页获取。
+
+\subsubsection*{把 PDF 光栅化为图像}
+随 GhostScript 附带的 \texttt{gs} 程序可用于把一个 PDF 页面以给定分辨率渲染为光栅图像，适合打印或屏幕使用。这正是 GSView 显示 PDF 页面所用的功能。这是通过指定若干对应于图像文件格式（例如 PNG 和 TIFF）的特殊输出设备之一来实现的。
+
+\texttt{gs} 是 GhostScript 系统的一部分，可从 GhostScript 主页获取。
+
+\subsubsection*{把文件打印为 PDF}
+大多数现代文字处理软件都具备导出为 PDF 的功能，能保留超链接并为目录构建书签。然而，常常需要从那些不具备把其原生格式转换为 PDF 功能的程序产生 PDF 输出。这可以通过使用一个把 PDF 写入文件（而非打印）的打印机驱动程序来实现。
+
+Mac OS X 通过打印对话框中的「Save as PDF」选项原生提供此功能。在 Unix 平台上，此功能由 CUPS 打印系统的开源 CUPS-PDF 后端提供。在 Microsoft Windows 上，开源的 PDFCreator 打印机驱动程序完成同样的工作，它内部使用 GhostScript。
+
+\section{PDF 编辑器}
+PDF 最初并非旨在被大幅编辑，而是作为一种用于出版的、可缩放的、结构化的最终格式。因此，大多数编辑软件具有受限且特定的编辑功能，例如合并文件、添加注释、填写表单，或对页面内容做小幅编辑。
+
+在第~\ref{ch:working-with-pdftk}~章中，我们考察了 pdftk——一个用于命令行操作 PDF 文件的开源程序。在本节中，我们列出编辑已有 PDF 文件的其他方式。
+
+\subsection{Adobe Acrobat}
+Adobe 自家的 PDF 编辑器 Acrobat（售价数百美元）具有远超免费 Adobe Reader 的广泛功能。这包括：
+\begin{itemize}
+  \item 打印为 PDF，以及从 PostScript 转换为 PDF。
+  \item 与 Microsoft Word 和 Excel 互转。
+  \item 光学字符识别（OCR），产生一个看起来与扫描文档完全一样、但具有可搜索、可编辑文本的 PDF 文件。
+  \item 重新排序、旋转和编辑页面及内容。
+  \item 印前和印刷出版工具。
+  \item 构建 PDF 表单。
+  \item 创建并验证 PDF/A 和 PDF/X。
+  \item 添加加密和数字签名。
+\end{itemize}
+Adobe Acrobat 有许多商业第三方插件，提供额外的功能。
+
+\subsection{在 Mac OS X 上用 Preview 编辑}
+Preview——Mac OS X 上的标准 PDF 查看程序——也具有编辑功能，只是由于这些功能在界面中不显眼而往往未被充分利用。Preview 可以为 PDF 文档添加注释、高亮和删除线、裁剪页面、添加文本、添加超链接、删除和重排页面，以及合并 PDF。
+
+Preview 能处理种类繁多的文档，并在编辑文件其他方面时设法保留它所不理解的功能。
+
+\section{PDF 与图形文档}
+本书的撰写是为了填补 PDF 文献中一个显著的空白。在此，我们列出其他信息和文档来源。
+
+\subsection{ISO 32000 与 PDF 文件格式}
+《PDF 参考手册》（PDF Reference Manual）直到 PDF 1.6 版都作为书籍出版。如今，唉（但考虑到其主题，或许也算恰当）——它只能以 PDF 文档形式获取。
+
+PDF 1.7 版于 2008 年被批准为 ISO 标准（标准号 ISO 32000-1:2008）。ISO 对一份 PDF 副本（通过下载或 CD-ROM）收取近 500 美元。幸运的是，Adobe 继续以电子方式提供 PDF 1.7 版参考。这是 ISO 32000-1:2008 的一份经批准的副本。尤其地，其章、节和小节编号都相同。
+
+Adobe 对 PDF 1.7 较新的扩展记录在 ExtensionLevel 文档中，它们并不构成 ISO 标准的一部分，但预计会构成日后更新标准的一部分。
+
+Adobe 的 ISO 32000-1:2008 副本和 ExtensionLevel 文档都可从 Adobe Developer Connection 网站下载。
+
+\subsection{PDF Hacks}
+O'Reilly 的另一本 PDF 书——Sid Steward 所著的《PDF Hacks》——强调对各种 PDF 问题的实用解决方案。它包含 100 个独立的妙招（hack），用以：
+\begin{itemize}
+  \item 定制 PDF 阅读器，使阅读 PDF 更舒适。
+  \item 把巨大的 PDF 文件「复炸（refry）」成小得多的文件。
+  \item 在多个平台上用各种工具创建 PDF 文件。
+  \item 从 gVim 文本编辑器编辑 PDF 文本。
+  \item 用熟悉的软件创建带有高级导航功能的 PDF。
+  \item 构建具有复杂导航和交互功能的 PDF。
+  \item 即时生成 PDF。
+  \item 把 PDF 文件以超越简单超链接的方式与网站集成。
+  \item 用 PDF 表单在网站上收集数据。
+  \item 索引和比较 PDF 文件。
+  \item 把收到的传真转换为 PDF。
+  \item 编写控制 Adobe Acrobat 的脚本。
+\end{itemize}
+
+\subsection{相关主题}
+PDF 标准和本书都引用（有时假定了解）计算机图形学这一一般领域。这些主题的标准参考书是《Computer Graphics Principles and Practice》（Foley 等著，Addison-Wesley 1990）。该书包含了理解如何编写 PDF 图形流所需的关于贝塞尔曲线、透明度、仿射变换等话题的全部背景。
+
+理解 PDF 中的字典、树和其他数据结构及其之所以如此选择的一本好参考书是《Algorithms》（Cormen 等著，MIT Press 1990）。任何类似的算法书籍都可以。
+
+\subsubsection*{论坛与讨论}
+有若干地方可讨论技术性 PDF 话题：
+\begin{itemize}
+  \item Planet PDF 论坛是各种技术和非技术 PDF 讨论的热门场所。
+  \item Adobe 的 Adobe Reader 论坛用于 Adobe Reader 的技术支持和讨论。
+  \item \texttt{comp.text.pdf} usenet 新闻组是一个流量较低、用于更技术性讨论的地方。
+\end{itemize}
+
+\subsubsection*{Adobe 网站资源}
+对于对 PDF 技术方面感兴趣的人，Adobe 网站有两个相关部分：
+\begin{itemize}
+  \item PDF 技术中心（PDF Technology Center）包含 PDF 参考文档。
+  \item Acrobat 开发者中心（Acrobat Developer Center）有用于编写 Acrobat 插件、FDF 表单格式以及开发者知识库的资源和文档。
+\end{itemize}
+
+\section*{关于作者}
+John Whitington 是少数完整的 PDF 实现之一——CamlPDF——的作者，该实现从比特层向上实现了 PDF 文件格式。从剑桥大学毕业之后，他创办了 Coherent Graphics Ltd，该公司开发用于 Windows、Mac OS X 和 Unix 的命令行 PDF 工具，以及用于 Mac OS X 的 Proview PDF 编辑器。

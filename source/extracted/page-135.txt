@@ -1,0 +1,11 @@
+• Adobe’s Adobe Reader Forums for technical support and discussion for Adobe
+Reader.
+• The comp.text.pdf usenet newsgroup is a low traffic place for more technical
+discussions.
+Adobe’s Website Resources
+There are two relevant sections of the Adobe website for those interested in the technical
+aspects of PDF:
+• The PDF Technology Center contains PDF reference documents.
+• The Acrobat Developer Center has resources and documentation for writing Ac-
+robat plug-ins, the FDF forms format, and a developer knowledge base.
+PDF and Graphics Documentation | 121

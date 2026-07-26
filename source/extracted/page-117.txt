@@ -1,0 +1,53 @@
+endobj 
+2 0 obj
+<<
+  /Rotate 0
+  /Parent 1 0 R
+  /Resources
+  <<
+    /Font 
+      <<
+        /F0 
+          <<
+            /BaseFont /Times-Italic
+            /Subtype /Type1
+            /Type /Font
+          >>
+      >>
+  >>
+  /MediaBox [0.000000 0.000000 595.275590551 841.88976378]
+  /Type /Page
+  /Contents [3 0 R]
+>>
+endobj 
+4 0 obj 
+<< /Pages 1 0 R /Type /Catalog >>
+endobj 
+5 0 obj The encryption dictionary
+<<
+  /R 2
+  /P -64
+  /O (ífff÷ÚÉMº]Òq)È¢ÏºA»fgygy^ÏynÔZ¾gtëÙ)
+  /Filter /Standard
+  /V 1
+  /U (gdË^Wîg:lÆr({M8®qµG9Tæ$YTscåGùLÂÐþ¬)
+>>
+endobj xref
+0 6
+0000000000 65535 f 
+0000000015 00000 n 
+0000000199 00000 n 
+0000000074 00000 n 
+0000000427 00000 n 
+0000000478 00000 n 
+trailer
+<<
+  /Encrypt 5 0 R Reference to encryption dictionary at object 5
+  /Root 4 0 R
+  /Size 6
+  /ID [<a7d625071f5b223d97922e9e6c3fff23><e546c20487a77c4156083bf56f69bb4d>]
+>>
+startxref
+617
+%%EOF
+Introduction | 103

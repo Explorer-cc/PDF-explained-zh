@@ -1,0 +1,5 @@
+>>
+endobj
+Adobe Reader’s display of the attachment in a sidebar is shown in Figure 7-4.
+Figure 7-4. Example PDF with attachment on page three in Adobe Reader
+98 | Chapter 7: Document Metadata and Navigation

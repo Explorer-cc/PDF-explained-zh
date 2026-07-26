@@ -1,0 +1,75 @@
+Putting it Together
+46
+5. Graphics . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . 51
+Looking at Content Streams
+51
+Operators and Graphics State
+53
+Building and Painting Paths
+54
+Bézier Curves
+56
+Filled Shapes and Winding Rules
+58
+Colors and Color Spaces
+60
+Transformations
+62
+Clipping
+65
+Transparency
+66
+Shadings and Patterns
+66
+Form XObjects
+69
+Image XObjects
+70
+6. Text and Fonts . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  73
+Text and Fonts in PDF
+73
+Text State
+74
+Printing Text
+74
+Text Sections
+74
+Text Space and Text Positioning
+75
+Showing Text
+76
+Defining and Embedding Fonts
+81
+Font Types in PDF
+81
+Type 1 Fonts
+82
+Font Encodings
+83
+Embedding a Font
+84
+Extracting Text from a Document
+86
+Resources
+87
+7. Document Metadata and Navigation . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  89
+Bookmarks and Destinations
+89
+Destinations
+90
+The Document Outline (Bookmarks)
+90
+XML Metadata
+93
+Annotations and Hyperlinks
+94
+File Attachments
+96
+8. Encrypted Documents . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . . .  99
+Introduction
+99
+The Encryption Dictionary
+104
+Reading Encrypted Documents
+104
+Table of Contents | v

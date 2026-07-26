@@ -1,0 +1,39 @@
+stream
+1. 0. 0. 1. 50. 700. cm
+BT
+  /F0 36. Tf
+  (Hello, World!) Tj
+ET 
+endstream 
+endobj 
+5 0 obj 
+<<
+/Pages 1 0 R
+/Type /Catalog
+>>
+endobj xref
+0 6 
+0000000000 65535 f 
+0000000015 00000 n 
+0000000074 00000 n 
+0000000192 00000 n 
+0000000291 00000 n 
+0000000409 00000 n 
+trailer
+<<
+/Root 5 0 R
+/Size 6
+>>
+startxref
+459 
+%%EOF
+Some nonprintable characters have been added to the PDF header—this ensures
+that the file is recognized as binary (rather than text) by, for example, file transfer
+programs such as FTP.
+The length in bytes of the stream has been filled in.
+The cross-reference table has been filled in with the byte offsets of each object in the
+file.
+The byte offset of the start of the cross-reference table has been filled in.
+The file can now be loaded into a PDF viewer. The result in Acrobat Reader on Mi-
+crosoft Windows is shown in Figure 2-3.
+22 | Chapter 2: Building a Simple PDF

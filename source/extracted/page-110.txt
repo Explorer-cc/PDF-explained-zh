@@ -1,0 +1,18 @@
+Example 7-4. A link annotation
+6 0 obj 
+<<
+  /Subtype /Link
+  /Dest [4 0 R /Fit]
+  /Type /Annot
+  /Rect [45 760 260 800]
+>>
+/Annots [6 0 R] Extra entry in page dictionary
+The result in Adobe Reader is shown in Figure 7-3.
+Figure 7-3. Example PDF with a link annotation on page 1 in Adobe Reader
+File Attachments
+An attachment is a way of including one or more files (of any type) within a PDF docu-
+ment. Files may be attached to the document as a whole, or to individual pages. Typ-
+ically, the PDF viewer will display a list of any attachments, allowing the user to open
+or save them. This facility could be used, for example, to bundle example resources
+along with a PDF of a slide-show presentation.
+96 | Chapter 7: Document Metadata and Navigation

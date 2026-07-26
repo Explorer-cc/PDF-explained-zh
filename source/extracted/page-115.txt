@@ -1,0 +1,6 @@
+Figure 8-2. Security properties further detail display in Adobe Reader for encrypted.pdf
+If using a program which can edit PDF files, such as Adobe Acrobat, the user will the
+prompted for the owner password upon attempting any editing operation not allowed
+by the permissions, as shown in Figure 8-3.
+Figure 8-3. Entering the owner password in a program capable of PDF editing (here, Adobe Acrobat)
+Introduction | 101
